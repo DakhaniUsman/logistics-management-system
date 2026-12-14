@@ -15,7 +15,11 @@ interface DeliveryDelayModalProps {
   delivery: Delivery | null;
 }
 
-export function DeliveryDelayModal({ isOpen, onClose, delivery: del }: DeliveryDelayModalProps) {
+export function DeliveryDelayModal({
+  isOpen,
+  onClose,
+  delivery: del,
+}: DeliveryDelayModalProps) {
   const { markDelayed } = useDeliveryStore();
 
   const [reasonCategory, setReasonCategory] = useState("Highway Traffic Congestion");
@@ -31,52 +35,49 @@ export function DeliveryDelayModal({ isOpen, onClose, delivery: del }: DeliveryD
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} title={`Flag Delivery Delay: ${del.deliveryNumber}`} maxWidth="md">
-      <form onSubmit={handleDelaySubmit} className="space-y-4 text-xs pt-1">
-        <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 space-y-1 text-amber-200">
-          <div className="flex items-center gap-2 font-bold text-xs">
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <span>Delivery Schedule Delay Reporting</span>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Flag Delivery Delay: ${del.deliveryNumber}`}
+      maxWidth="md"
+    >
+      <form onSubmit={handleDelaySubmit} className="space-y-4 text-[13px] pt-1">
+        <div className="p-3.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300 space-y-1">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Delivery Schedule Exception</span>
           </div>
-          <p className="text-[11px] opacity-90">
-            Customer: <strong>{del.customerName}</strong> • Driver: <strong>{del.driverName}</strong> ({del.vehicleNumber})
+          <p className="text-[12px]">
+            Customer: <strong>{del.customerName}</strong> • Driver:{" "}
+            <strong>{del.driverName}</strong> ({del.vehicleNumber})
           </p>
         </div>
 
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Delay Reason Category *
-          </label>
-          <Select
-            value={reasonCategory}
-            onChange={(e) => setReasonCategory(e.target.value)}
-            options={[
-              { label: "Highway Traffic Congestion / Toll Queue", value: "Highway Traffic Congestion" },
-              { label: "Vehicle Mechanical Breakdown", value: "Vehicle Breakdown" },
-              { label: "Customer Unloading Bay Congestion", value: "Customer Unloading Delay" },
-              { label: "Adverse Heavy Weather Conditions", value: "Weather Delay" },
-              { label: "Customer Gate Security Check Delay", value: "Security Gate Delay" },
-            ]}
-          />
-        </div>
+        <Select
+          label="Delay Reason *"
+          value={reasonCategory}
+          onChange={(e) => setReasonCategory(e.target.value)}
+          options={[
+            { label: "Highway Traffic Congestion / Toll Queue", value: "Highway Traffic Congestion" },
+            { label: "Vehicle Mechanical Breakdown", value: "Vehicle Breakdown" },
+            { label: "Customer Unloading Bay Congestion", value: "Customer Unloading Delay" },
+            { label: "Adverse Weather Conditions", value: "Weather Delay" },
+            { label: "Security Gate Check Delay", value: "Security Gate Delay" },
+          ]}
+        />
 
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Detailed Delay Remarks & Updated ETA
-          </label>
-          <Input
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value)}
-            placeholder="e.g. Delayed by 1.5 hours at MIDC toll plaza. Revised ETA 19:30."
-          />
-        </div>
+        <Input
+          label="Remarks & Updated ETA"
+          value={remarks}
+          onChange={(e) => setRemarks(e.target.value)}
+          placeholder="e.g. Delayed 1.5 hours; revised ETA 19:30"
+        />
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
-
-          <Button variant="primary" size="sm" type="submit" icon={AlertTriangle} className="bg-amber-600 hover:bg-amber-700 text-white">
+          <Button variant="primary" size="sm" type="submit" icon={AlertTriangle}>
             Confirm Delay Flag
           </Button>
         </div>

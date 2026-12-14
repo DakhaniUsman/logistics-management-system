@@ -119,6 +119,7 @@ interface AppStoreState {
 
   // Theme
   isDarkMode: boolean;
+  setDarkMode: (dark: boolean) => void;
   toggleDarkMode: () => void;
 }
 
@@ -226,6 +227,29 @@ export const useAppStore = create<AppStoreState>((set) => ({
     department: "Global Freight Forwarding (Chennai HQ)",
   },
 
-  isDarkMode: true,
-  toggleDarkMode: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
+  isDarkMode: false,
+  setDarkMode: (dark: boolean) => {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("floq-theme", dark ? "dark" : "light");
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+      document.documentElement.classList.toggle("dark", dark);
+    }
+    set({ isDarkMode: dark });
+  },
+  toggleDarkMode: () =>
+    set((state) => {
+      const next = !state.isDarkMode;
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem("floq-theme", next ? "dark" : "light");
+        } catch {
+          // Ignore storage errors in restricted environments
+        }
+        document.documentElement.classList.toggle("dark", next);
+      }
+      return { isDarkMode: next };
+    }),
 }));

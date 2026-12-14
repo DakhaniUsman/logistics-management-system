@@ -187,201 +187,146 @@ export function DocumentUploadModal({
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} title="Upload Operational Document" maxWidth="lg">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-xs pt-1">
-        {/* Upload Zone */}
-        <div className="p-4 border-2 border-dashed border-sky-500/40 rounded-xl bg-slate-900/40 hover:border-sky-400 transition-colors text-center relative group cursor-pointer">
+    <Dialog isOpen={isOpen} onClose={onClose} title="Upload Document" maxWidth="lg">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-[13px] pt-1">
+        <div className="p-5 border-2 border-dashed border-[#CBD5E1] dark:border-slate-700 rounded-lg bg-[#F8FAFC] dark:bg-slate-900/50 hover:border-[#2563EB] transition-colors text-center relative cursor-pointer">
           <input
             type="file"
             onChange={handleFileDrop}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
           />
-
           <div className="flex flex-col items-center gap-2">
-            <div className="w-10 h-10 rounded-full bg-sky-500/10 text-sky-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-10 h-10 rounded-full bg-[#EFF6FF] dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center">
               <Upload className="w-5 h-5" />
             </div>
-
             <div>
-              <p className="font-bold text-slate-200">
-                {selectedFile ? selectedFile.name : "Drag & drop file here or click to browse"}
+              <p className="font-medium text-[#172033] dark:text-slate-100">
+                {selectedFile ? selectedFile.name : "Drop file here or click to browse"}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Supports PDF, PNG, JPG, XLSX, DOCX (Max 25MB)
+              <p className="text-[12px] text-[#64748B] mt-0.5">
+                PDF, PNG, JPG, XLSX, DOCX up to 25 MB
               </p>
             </div>
           </div>
         </div>
 
-        {/* Progress Bar if uploading */}
         {uploadProgress !== null && (
           <div className="space-y-1">
-            <div className="flex justify-between text-[11px] font-bold text-sky-400">
-              <span>Simulating Secure Upload...</span>
+            <div className="flex justify-between text-[12px] font-medium text-[#2563EB]">
+              <span>Uploading...</span>
               <span>{uploadProgress}%</span>
             </div>
-            <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+            <div className="w-full bg-[#E2E8F0] dark:bg-slate-800 rounded-full h-2 overflow-hidden">
               <div
-                className="bg-sky-500 h-full transition-all duration-300"
+                className="bg-[#2563EB] h-full transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>
           </div>
         )}
 
-        {/* Form Fields Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Document Type */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Document Type *
-            </label>
-            <Select
-              value={selectedDocType}
-              onChange={(e) => handleDocTypeChange(e.target.value)}
-              options={DOCUMENT_TYPES.map((dt) => ({ label: `${dt.type} (${dt.category})`, value: dt.type }))}
-            />
-            {errors.documentType && (
-              <span className="text-rose-400 text-[10px] mt-0.5">{errors.documentType.message}</span>
-            )}
-          </div>
-
-          {/* Document Title */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Document Title / Label
-            </label>
-            <Input
-              {...register("title")}
-              placeholder="e.g. Master Ocean Bill of Lading v1"
-            />
-          </div>
-
-          {/* Cascading Selectors: Job */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Related Operational Job
-            </label>
-            <Select
-              value={watch("jobId") || ""}
-              onChange={(e) => {
-                setValue("jobId", e.target.value);
-                setValue("shipmentId", "");
-                setValue("bookingId", "");
-                setValue("containerId", "");
-              }}
-              options={[
-                { label: "None / General Document", value: "" },
-                ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
-              ]}
-            />
-          </div>
-
-          {/* Cascading Selectors: Shipment */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Related Shipment
-            </label>
-            <Select
-              value={watch("shipmentId") || ""}
-              onChange={(e) => setValue("shipmentId", e.target.value)}
-              options={[
-                { label: "None", value: "" },
-                ...availableShipments.map((s) => ({
-                  label: `${s.shipmentNumber} (${s.origin} → ${s.destination})`,
-                  value: s.id,
-                })),
-              ]}
-            />
-          </div>
-
-          {/* Cascading Selectors: Booking */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Related Carrier Booking
-            </label>
-            <Select
-              value={watch("bookingId") || ""}
-              onChange={(e) => setValue("bookingId", e.target.value)}
-              options={[
-                { label: "None", value: "" },
-                ...availableBookings.map((b) => ({
-                  label: `${b.bookingNumber} (${b.carrierName})`,
-                  value: b.id,
-                })),
-              ]}
-            />
-          </div>
-
-          {/* Cascading Selectors: Container */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Related Container
-            </label>
-            <Select
-              value={watch("containerId") || ""}
-              onChange={(e) => setValue("containerId", e.target.value)}
-              options={[
-                { label: "None", value: "" },
-                ...availableContainers.map((c) => ({
-                  label: `${c.containerNumber} (${c.containerType})`,
-                  value: c.id,
-                })),
-              ]}
-            />
-          </div>
-
-          {/* Issue Date */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Issue Date
-            </label>
-            <Input type="date" {...register("issueDate")} />
-          </div>
-
-          {/* Expiry Date */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Expiry Date (If applicable)
-            </label>
-            <Input type="date" {...register("expiryDate")} />
-          </div>
-        </div>
-
-        {/* Description / Notes */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Notes / Description
-          </label>
-          <Input
-            {...register("description")}
-            placeholder="Add operational notes or compliance details..."
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <Select
+            label="Document Type *"
+            value={selectedDocType}
+            onChange={(e) => handleDocTypeChange(e.target.value)}
+            error={errors.documentType?.message}
+            options={DOCUMENT_TYPES.map((dt) => ({ label: `${dt.type} (${dt.category})`, value: dt.type }))}
           />
+
+          <Input
+            label="Document Title"
+            {...register("title")}
+            placeholder="e.g. Master Ocean Bill of Lading v1"
+          />
+
+          <Select
+            label="Related Operational Job"
+            value={watch("jobId") || ""}
+            onChange={(e) => {
+              setValue("jobId", e.target.value);
+              setValue("shipmentId", "");
+              setValue("bookingId", "");
+              setValue("containerId", "");
+            }}
+            options={[
+              { label: "None / General Document", value: "" },
+              ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
+            ]}
+          />
+
+          <Select
+            label="Related Shipment"
+            value={watch("shipmentId") || ""}
+            onChange={(e) => setValue("shipmentId", e.target.value)}
+            options={[
+              { label: "None", value: "" },
+              ...availableShipments.map((s) => ({
+                label: `${s.shipmentNumber} (${s.origin} → ${s.destination})`,
+                value: s.id,
+              })),
+            ]}
+          />
+
+          <Select
+            label="Related Booking"
+            value={watch("bookingId") || ""}
+            onChange={(e) => setValue("bookingId", e.target.value)}
+            options={[
+              { label: "None", value: "" },
+              ...availableBookings.map((b) => ({
+                label: `${b.bookingNumber} (${b.carrierName})`,
+                value: b.id,
+              })),
+            ]}
+          />
+
+          <Select
+            label="Related Container"
+            value={watch("containerId") || ""}
+            onChange={(e) => setValue("containerId", e.target.value)}
+            options={[
+              { label: "None", value: "" },
+              ...availableContainers.map((c) => ({
+                label: `${c.containerNumber} (${c.containerType})`,
+                value: c.id,
+              })),
+            ]}
+          />
+
+          <Input type="date" label="Issue Date" {...register("issueDate")} />
+          <Input type="date" label="Expiry Date" {...register("expiryDate")} />
         </div>
 
-        {/* Toggles */}
-        <div className="flex items-center justify-between p-3 rounded-lg border border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Switch
-                checked={watch("isRequired")}
-                onCheckedChange={(v) => setValue("isRequired", v)}
-              />
-              <span className="text-slate-300 font-bold text-xs">Mandatory Requirement</span>
-            </div>
+        <Input
+          label="Notes / Description"
+          {...register("description")}
+          placeholder="Operational compliance notes..."
+        />
 
-            <div className="flex items-center gap-2">
-              <Switch
-                checked={watch("isConfidential")}
-                onCheckedChange={(v) => setValue("isConfidential", v)}
-              />
-              <span className="text-slate-300 font-bold text-xs">Confidential Document</span>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center gap-6 p-3 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <Switch
+              checked={watch("isRequired")}
+              onCheckedChange={(v) => setValue("isRequired", v)}
+            />
+            <span className="text-[13px] font-medium text-[#172033] dark:text-slate-200">
+              Mandatory Requirement
+            </span>
+          </label>
+
+          <label className="flex items-center gap-2 cursor-pointer">
+            <Switch
+              checked={watch("isConfidential")}
+              onCheckedChange={(v) => setValue("isConfidential", v)}
+            />
+            <span className="text-[13px] font-medium text-[#172033] dark:text-slate-200">
+              Confidential Document
+            </span>
+          </label>
         </div>
 
-        {/* Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>

@@ -24,25 +24,25 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <div className={cn("mb-6 space-y-2", className)}>
-      {breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} className="mb-2" />}
+    <div className={cn("space-y-2 pb-1", className)}>
+      {breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} className="mb-1" />}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[#172033] dark:text-slate-50 leading-tight">
               {title}
             </h1>
             {statusBadge}
           </div>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl">
+            <p className="text-[13px] text-[#64748B] dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
               {subtitle}
             </p>
           )}
         </div>
 
-        {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+        {actions && <div className="flex items-center gap-2 flex-wrap shrink-0">{actions}</div>}
       </div>
     </div>
   );

@@ -1,53 +1,56 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { PageHeader } from "@/components/ui/page-header";
-import { StatsCard } from "@/components/ui/stats-card";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { DataTable } from "@/components/ui/data-table";
-import { Tabs } from "@/components/ui/tabs";
-import {
-  FileText,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  FileCheck,
-  Upload,
-  Search,
-  Filter,
-  RefreshCw,
-  Eye,
-  ShieldCheck,
-  History,
-  Download,
-  Building2,
-  Briefcase,
-  Ship,
-  Boxes,
-  Calendar,
-  Sparkles,
-  ExternalLink,
-  Plus,
-  Send,
-  CreditCard,
-  Lock,
-} from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { MetricCard } from "@/components/ui/metric-card";
+import { DataTable } from "@/components/ui/data-table";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { Tabs } from "@/components/ui/tabs";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TableColumn } from "@/types/common";
+import {
+  CustomsDeclaration,
+  CustomsType,
+  DutyPaymentStatus,
+  CUSTOMS_TYPES,
+  MOCK_CUSTOMS_OFFICES,
+} from "@/types/customs";
 import { useCustomsStore } from "@/store/use-customs-store";
-import { CustomsDeclaration, CUSTOMS_TYPES, MOCK_CUSTOMS_OFFICES, CustomsType } from "@/types/customs";
 import { CustomsFormModal } from "@/components/customs/customs-form-modal";
 import { CustomsFilingModal } from "@/components/customs/customs-filing-modal";
 import { DutyPaymentModal } from "@/components/customs/duty-payment-modal";
 import { ExaminationModal } from "@/components/customs/examination-modal";
 import { CustomsQueryModal } from "@/components/customs/customs-query-modal";
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, PieChart, Pie } from "recharts";
+import {
+  ShieldCheck,
+  CreditCard,
+  AlertTriangle,
+  CheckCircle2,
+  Send,
+  Plus,
+  RefreshCw,
+  FileCheck2,
+} from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from "recharts";
 
 export default function CustomsDashboardPage() {
+  const router = useRouter();
   const {
     declarations,
     filters,
@@ -56,23 +59,24 @@ export default function CustomsDashboardPage() {
     setFilters,
     clearFilters,
     getDashboardKPIs,
-    openFormModal,
     isFormModalOpen,
+    openFormModal,
     closeFormModal,
-    selectedDeclaration,
     isFilingModalOpen,
-    closeFilingModal,
     openFilingModal,
+    closeFilingModal,
     isDutyModalOpen,
-    closeDutyModal,
     openDutyModal,
+    closeDutyModal,
     isExaminationModalOpen,
     closeExaminationModal,
-    openExaminationModal,
     isQueryModalOpen,
-    closeQueryModal,
     openQueryModal,
+    closeQueryModal,
+    selectedDeclaration,
   } = useCustomsStore();
+
+  const [activeTab, setActiveTab] = useState("all");
 
   useEffect(() => {
     fetchDeclarations();
@@ -80,206 +84,229 @@ export default function CustomsDashboardPage() {
 
   const kpis = getDashboardKPIs();
 
-  // Active filters count
-  let activeFilterCount = 0;
-  if (filters.search) activeFilterCount++;
-  if (filters.customsType && filters.customsType !== "ALL") activeFilterCount++;
-  if (filters.status && filters.status !== "ALL") activeFilterCount++;
-  if (filters.dutyStatus && filters.dutyStatus !== "ALL") activeFilterCount++;
-  if (filters.customsOffice) activeFilterCount++;
+  const pendingFilingCount = declarations.filter((d) =>
+    ["Draft", "Documents Pending", "Ready to File"].includes(d.status)
+  ).length;
+  const attentionCount = kpis.queryRaised + kpis.onHold;
 
-  // Operational attention subsets
-  const openQueryDeclarations = declarations.filter((d) => d.status === "Query Raised");
-  const dutyPendingDeclarations = declarations.filter((d) => d.dutyPaymentStatus === "Pending" && d.totalPayable > 0);
-  const examDeclarations = declarations.filter((d) => d.status === "Examination Required");
-  const delayedDeclarations = declarations.filter((d) => d.isDelayed || d.status === "On Hold");
+  const filteredDeclarations = useMemo(() => {
+    return declarations.filter((d) => {
+      if (
+        activeTab === "filing" &&
+        !["Draft", "Documents Pending", "Ready to File"].includes(d.status)
+      ) {
+        return false;
+      }
+      if (
+        activeTab === "duty" &&
+        d.status !== "Duty Pending" &&
+        d.dutyPaymentStatus !== "Pending"
+      ) {
+        return false;
+      }
+      if (
+        activeTab === "attention" &&
+        !["Query Raised", "On Hold", "Examination Required"].includes(d.status)
+      ) {
+        return false;
+      }
 
-  // Recharts status data
-  const statusCounts: Record<string, number> = {};
-  declarations.forEach((d) => {
-    statusCounts[d.status] = (statusCounts[d.status] || 0) + 1;
-  });
-  const statusChartData = Object.keys(statusCounts).map((st) => ({
-    name: st,
-    count: statusCounts[st],
-  }));
+      if (filters.customsType && filters.customsType !== "ALL" && d.customsType !== filters.customsType) {
+        return false;
+      }
+      if (filters.customsOffice && d.customsOffice !== filters.customsOffice) {
+        return false;
+      }
+      if (
+        filters.dutyStatus &&
+        filters.dutyStatus !== "ALL" &&
+        d.dutyPaymentStatus !== filters.dutyStatus
+      ) {
+        return false;
+      }
+      if (filters.search?.trim()) {
+        const q = filters.search.toLowerCase();
+        const hay = `${d.declarationNumber} ${d.jobNumber} ${d.shipmentNumber} ${
+          d.customerName
+        } ${d.brokerName || ""} ${d.customsOffice} ${d.portOfEntry}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [declarations, activeTab, filters]);
 
-  const COLORS = ["#38bdf8", "#34d399", "#f59e0b", "#f43f5e", "#a78bfa", "#38bdf8", "#fb7185"];
+  const statusChartData = useMemo(() => {
+    const map: Record<string, number> = {};
+    declarations.forEach((d) => {
+      map[d.status] = (map[d.status] || 0) + 1;
+    });
+    return Object.entries(map).map(([name, count]) => ({ name, count }));
+  }, [declarations]);
 
-  // Table Column Definitions
-  const columns = [
+  const activeFilterCount = [
+    Boolean(filters.search?.trim()),
+    Boolean(filters.customsType && filters.customsType !== "ALL"),
+    Boolean(filters.customsOffice),
+    Boolean(filters.dutyStatus && filters.dutyStatus !== "ALL"),
+  ].filter(Boolean).length;
+
+  const columns: TableColumn<CustomsDeclaration>[] = [
     {
       key: "declarationNumber",
-      header: "Declaration & Type",
-      accessor: (dec: CustomsDeclaration) => (
-        <div className="flex items-center gap-2.5 min-w-[190px]">
-          <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400 shrink-0">
-            <FileText className="w-4 h-4" />
-          </div>
-          <div className="truncate">
-            <Link
-              href={`/operations/customs/${dec.id}`}
-              className="font-extrabold text-slate-100 hover:text-sky-400 block truncate transition-colors text-xs"
-            >
-              {dec.declarationNumber}
-            </Link>
-            <span className="text-[11px] text-slate-400 block font-semibold">
-              {dec.customsType} • {dec.direction}
-            </span>
-          </div>
+      header: "Declaration",
+      sortable: true,
+      render: (dec) => (
+        <div className="space-y-0.5">
+          <Link
+            href={`/operations/customs/${dec.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="font-mono font-semibold text-[13px] text-[#2563EB] dark:text-blue-400 hover:underline block"
+          >
+            {dec.declarationNumber}
+          </Link>
+          <span className="text-[12px] text-[#64748B] block">
+            {dec.customsType} • {dec.direction}
+          </span>
         </div>
       ),
     },
     {
-      key: "jobId",
-      header: "Logistics Hierarchy",
-      accessor: (dec: CustomsDeclaration) => (
-        <div className="text-[11px] space-y-0.5 min-w-[130px]">
-          {dec.jobNumber && (
-            <Link
-              href={`/operations/jobs/${dec.jobId || dec.jobNumber}`}
-              className="font-mono font-bold text-sky-400 hover:underline block"
-            >
-              {dec.jobNumber}
-            </Link>
-          )}
-          {dec.shipmentNumber && (
-            <span className="text-slate-300 block font-mono text-[10px]">SHP: {dec.shipmentNumber}</span>
-          )}
-          {dec.containerNumbers.length > 0 && (
-            <span className="text-emerald-400 block font-mono text-[10px]">
-              CON: {dec.containerNumbers[0]}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "customerId",
-      header: "Customer & Broker",
-      accessor: (dec: CustomsDeclaration) => (
-        <div className="text-[11px] min-w-[150px]">
-          <span className="font-bold text-slate-200 block truncate">{dec.customerName}</span>
-          <span className="text-slate-400 text-[10px] block truncate">{dec.brokerName}</span>
+      key: "jobNumber",
+      header: "Job & Customer",
+      render: (dec) => (
+        <div className="space-y-0.5">
+          <p className="text-[13px] font-medium text-[#172033] dark:text-slate-100">
+            {dec.customerName}
+          </p>
+          <p className="text-[12px] font-mono text-[#64748B]">
+            {dec.jobNumber} • {dec.shipmentNumber}
+          </p>
         </div>
       ),
     },
     {
       key: "customsOffice",
-      header: "Customs Office & Port",
-      accessor: (dec: CustomsDeclaration) => (
-        <div className="text-[11px] min-w-[160px]">
-          <span className="font-semibold text-slate-200 block truncate">{dec.customsOffice}</span>
-          <span className="text-slate-400 text-[10px] block">{dec.portOfEntry}</span>
+      header: "Port & Customs Office",
+      render: (dec) => (
+        <div className="space-y-0.5 max-w-[210px]">
+          <p className="text-[13px] font-medium text-[#172033] dark:text-slate-100 truncate">
+            {dec.portOfEntry}
+          </p>
+          <p className="text-[12px] text-[#64748B] truncate">{dec.customsOffice}</p>
         </div>
       ),
     },
     {
-      key: "customsValue",
-      header: "Customs Value",
-      accessor: (dec: CustomsDeclaration) => (
-        <div className="text-xs font-mono">
-          <span className="font-bold text-slate-100 block">
-            {dec.currency} {dec.customsValue.toLocaleString()}
-          </span>
-          <span className="text-slate-400 text-[10px]">Inv: {dec.invoiceValue.toLocaleString()}</span>
-        </div>
-      ),
-    },
-    {
-      key: "dutyAmount",
-      header: "Duty & Tax Payable",
-      accessor: (dec: CustomsDeclaration) => (
-        <div className="text-xs font-mono">
-          <span className="font-bold text-emerald-400 block">
+      key: "dutyPaymentStatus",
+      header: "Duty Status",
+      render: (dec) => (
+        <div className="space-y-0.5">
+          <p className="font-mono text-[13px] font-medium text-[#172033] dark:text-slate-100">
             {dec.currency} {dec.totalPayable.toLocaleString()}
-          </span>
-          <span
-            className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${dec.dutyPaymentStatus === "Paid"
-                ? "bg-emerald-500/20 text-emerald-300"
+          </p>
+          <Badge
+            variant={
+              dec.dutyPaymentStatus === "Paid"
+                ? "success"
                 : dec.dutyPaymentStatus === "Pending"
-                  ? "bg-amber-500/20 text-amber-300"
-                  : "bg-slate-800 text-slate-400"
-              }`}
+                ? "warning"
+                : "default"
+            }
           >
             {dec.dutyPaymentStatus}
-          </span>
+          </Badge>
         </div>
       ),
     },
     {
       key: "status",
-      header: "Customs Status",
-      accessor: (dec: CustomsDeclaration) => (
-        <StatusBadge status={dec.status} />
-      ),
+      header: "Filing & Clearance",
+      sortable: true,
+      render: (dec) => <StatusBadge status={dec.status} />,
     },
     {
       key: "actions",
-      header: "Actions",
-      accessor: (dec: CustomsDeclaration) => (
-        <div className="flex items-center gap-1.5 min-w-[140px]">
-          <Link href={`/operations/customs/${dec.id}`}>
-            <Button variant="outline" size="xs" icon={Eye}>
-              View
-            </Button>
-          </Link>
-
-          {dec.status === "Draft" || dec.status === "Documents Pending" || dec.status === "Ready to File" ? (
+      header: "Next Action",
+      render: (dec) => {
+        if (["Draft", "Documents Pending", "Ready to File"].includes(dec.status)) {
+          return (
             <Button
-              variant="outline"
+              variant="primary"
               size="xs"
               icon={Send}
-              className="text-sky-400 border-sky-500/30 hover:bg-sky-500/10"
-              onClick={() => openFilingModal(dec)}
+              onClick={(e) => {
+                e.stopPropagation();
+                openFilingModal(dec);
+              }}
             >
               File
             </Button>
-          ) : dec.status === "Duty Pending" || (dec.dutyPaymentStatus === "Pending" && dec.totalPayable > 0) ? (
+          );
+        }
+        if (
+          dec.status === "Duty Pending" ||
+          (dec.dutyPaymentStatus === "Pending" && dec.totalPayable > 0)
+        ) {
+          return (
             <Button
-              variant="outline"
+              variant="primary"
               size="xs"
               icon={CreditCard}
-              className="text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
-              onClick={() => openDutyModal(dec)}
+              onClick={(e) => {
+                e.stopPropagation();
+                openDutyModal(dec);
+              }}
             >
               Pay Duty
             </Button>
-          ) : dec.status === "Query Raised" ? (
+          );
+        }
+        if (dec.status === "Query Raised") {
+          return (
             <Button
               variant="outline"
               size="xs"
               icon={AlertTriangle}
-              className="text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
-              onClick={() => openQueryModal(dec)}
+              onClick={(e) => {
+                e.stopPropagation();
+                openQueryModal(dec);
+              }}
             >
               Respond
             </Button>
-          ) : null}
-        </div>
-      ),
+          );
+        }
+        return (
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push(`/operations/customs/${dec.id}`);
+            }}
+          >
+            Open
+          </Button>
+        );
+      },
     },
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
-      {/* Page Header */}
+    <PageContainer>
       <PageHeader
-        title="CUSTOMS MANAGEMENT & CLEARANCE HUB"
-        subtitle="End-to-end import/export customs clearance lifecycle, duty assessment, container examination, and regulatory filing."
-        breadcrumbs={[{ label: "Operations", href: "/operations/jobs" }, { label: "Customs Clearance" }]}
+        title="Customs Clearance"
+        subtitle="Manage import and export declarations, regulatory filing, duty challans, and examinations."
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" icon={RefreshCw} onClick={() => fetchDeclarations()}>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
+              onClick={() => fetchDeclarations()}
+            >
               Refresh
             </Button>
-
-            <Link href="/documents/center">
-              <Button variant="outline" size="sm" icon={FileText}>
-                Document Center
-              </Button>
-            </Link>
-
             <Button variant="primary" size="sm" icon={Plus} onClick={() => openFormModal(null)}>
               Create Declaration
             </Button>
@@ -287,270 +314,220 @@ export default function CustomsDashboardPage() {
         }
       />
 
-      {/* Top operational KPI Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3">
-        <div
-          onClick={() => setFilters({ status: "ALL", dutyStatus: "ALL" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="TOTAL DECLARATIONS" value={kpis.total.toString()} icon={FileText} />
-        </div>
-
-        <div
-          onClick={() => setFilters({ status: "Documents Pending" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="DOCS PENDING" value={kpis.documentsPending.toString()} icon={Clock} />
-        </div>
-
-        <div
-          onClick={() => setFilters({ status: "Under Assessment" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="UNDER ASSESSMENT" value={kpis.underAssessment.toString()} icon={ShieldCheck} />
-        </div>
-
-        <div
-          onClick={() => setFilters({ status: "Examination Required" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="EXAMINATION" value={kpis.examination.toString()} icon={Search} />
-        </div>
-
-        <div
-          onClick={() => setFilters({ status: "Query Raised" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="QUERY RAISED" value={kpis.queryRaised.toString()} icon={AlertTriangle} />
-        </div>
-
-        <div
-          onClick={() => setFilters({ dutyStatus: "Pending" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="DUTY PENDING" value={kpis.dutyPending.toString()} icon={CreditCard} />
-        </div>
-
-        <div
-          onClick={() => setFilters({ status: "Cleared" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="CLEARED / RELEASED" value={kpis.cleared.toString()} icon={CheckCircle2} />
-        </div>
-
-        <div
-          onClick={() => setFilters({ status: "On Hold" })}
-          className="cursor-pointer transition-transform hover:scale-105"
-        >
-          <StatsCard title="ON HOLD" value={kpis.onHold.toString()} icon={Lock} />
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <MetricCard
+          title="Pending Filing / Docs"
+          value={pendingFilingCount}
+          subtitle="Awaiting submission"
+          icon={FileCheck2}
+          onClick={() => setActiveTab("filing")}
+        />
+        <MetricCard
+          title="Duty Pending"
+          value={kpis.dutyPending}
+          subtitle={`Total ${kpis.totalDutyPendingAmount.toLocaleString()} due`}
+          icon={CreditCard}
+          onClick={() => setActiveTab("duty")}
+        />
+        <MetricCard
+          title="Queries & Holds"
+          value={attentionCount}
+          subtitle="Objections or port holds"
+          icon={AlertTriangle}
+          onClick={() => setActiveTab("attention")}
+        />
+        <MetricCard
+          title="Cleared / Released"
+          value={kpis.cleared}
+          subtitle="Out of charge granted"
+          icon={CheckCircle2}
+          onClick={() => setActiveTab("all")}
+        />
       </div>
 
-      {/* Operational Attention Alerts Banner */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+      <Tabs
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "all", label: "All Declarations", count: declarations.length },
+          { id: "filing", label: "Ready / Docs Pending", count: pendingFilingCount },
+          { id: "duty", label: "Duty Pending", count: kpis.dutyPending },
+          { id: "attention", label: "Queries, Exams & Holds", count: attentionCount + kpis.examination },
+          { id: "analytics", label: "Clearance Summary" },
+        ]}
+      />
+
+      {activeTab === "analytics" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="lg:col-span-2 p-5 space-y-4">
             <div>
-              <span className="font-bold text-amber-300 block">{openQueryDeclarations.length} Customs Queries Open</span>
-              <span className="text-[11px] text-amber-200/80 block">Requires official response to resume clearance</span>
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Declarations by Clearance Stage
+              </h2>
+              <p className="text-[12px] text-[#64748B]">
+                Current distribution across regulatory workflows
+              </p>
             </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="xs"
-            className="border-amber-500/40 text-amber-300 hover:bg-amber-500/20"
-            onClick={() => setFilters({ status: "Query Raised" })}
-          >
-            Review Queries
-          </Button>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2.5">
-            <CreditCard className="w-5 h-5 text-emerald-400 shrink-0" />
-            <div>
-              <span className="font-bold text-emerald-300 block">
-                ₹{(kpis.totalDutyPendingAmount / 100000).toFixed(1)}L Duty Pending
-              </span>
-              <span className="text-[11px] text-emerald-200/80 block">Challans generated for ICEGATE payment</span>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={statusChartData.slice(0, 7)}
+                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="name" stroke="var(--text-muted)" fontSize={11} interval={0} tickMargin={6} tickLine={false} axisLine={false} />
+                  <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                  <Tooltip
+                    cursor={{ fill: "var(--surface-subtle)" }}
+                    formatter={(val: unknown) => [`${val} Declarations`, "Count"]}
+                    contentStyle={{
+                      backgroundColor: "var(--popover)",
+                      borderColor: "var(--border)",
+                      color: "var(--popover-foreground)",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                    }}
+                    itemStyle={{ color: "var(--popover-foreground)" }}
+                    labelStyle={{ color: "var(--popover-foreground)", fontWeight: 600 }}
+                  />
+                  <Bar dataKey="count" fill="#2563EB" radius={[4, 4, 0, 0]} barSize={36} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          </div>
+          </Card>
 
-          <Button
-            variant="outline"
-            size="xs"
-            className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/20"
-            onClick={() => setFilters({ dutyStatus: "Pending" })}
-          >
-            Pay Duty
-          </Button>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2.5">
-            <Lock className="w-5 h-5 text-rose-400 shrink-0" />
-            <div>
-              <span className="font-bold text-rose-300 block">{delayedDeclarations.length} Clearances Delayed / On Hold</span>
-              <span className="text-[11px] text-rose-200/80 block">Port demurrage risks flagged</span>
+          <Card className="p-5 space-y-4">
+            <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+              Volume by Trade Direction
+            </h2>
+            <div className="space-y-3">
+              {CUSTOMS_TYPES.map((type) => {
+                const count = declarations.filter((d) => d.customsType === type).length;
+                return (
+                  <div
+                    key={type}
+                    className="p-3.5 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 flex items-center justify-between text-[13px]"
+                  >
+                    <span className="font-medium text-[#172033] dark:text-slate-100">
+                      {type} Declarations
+                    </span>
+                    <span className="font-mono font-semibold text-[#2563EB] dark:text-blue-400">
+                      {count}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="xs"
-            className="border-rose-500/40 text-rose-300 hover:bg-rose-500/20"
-            onClick={() => setFilters({ status: "On Hold" })}
-          >
-            View Holds
-          </Button>
+            <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/30 border border-[#BFDBFE] dark:border-blue-900 flex items-center gap-2 text-[12px] text-[#1D4ED8] dark:text-blue-300">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Integrated with Document Center verification checks.</span>
+            </div>
+          </Card>
         </div>
-      </div>
-
-      {/* Recharts Analytics Strip */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 p-4">
-          <CardTitle className="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-2">
-            Customs Clearance Status Distribution
-          </CardTitle>
-
-          <div className="h-44 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={statusChartData.slice(0, 6)}>
-                <XAxis dataKey="name" stroke="#64748b" fontSize={10} tickLine={false} />
-                <YAxis stroke="#64748b" fontSize={10} tickLine={false} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "8px", fontSize: "11px" }}
+      ) : (
+        <div className="space-y-4">
+          <FilterBar
+            searchValue={filters.search || ""}
+            onSearchChange={(val) => setFilters({ search: val })}
+            searchPlaceholder="Search declaration #, job #, customer, broker, or port..."
+            activeFilterCount={activeFilterCount}
+            onResetFilters={clearFilters}
+            primaryFilters={
+              <>
+                <div className="w-full sm:w-40">
+                  <Select
+                    value={filters.customsType || "ALL"}
+                    onChange={(e) =>
+                      setFilters({ customsType: e.target.value as CustomsType | "ALL" })
+                    }
+                    options={[
+                      { label: "All Types", value: "ALL" },
+                      ...CUSTOMS_TYPES.map((t) => ({ label: t, value: t })),
+                    ]}
+                  />
+                </div>
+                <div className="w-full sm:w-44">
+                  <Select
+                    value={filters.dutyStatus || "ALL"}
+                    onChange={(e) =>
+                      setFilters({ dutyStatus: e.target.value as DutyPaymentStatus | "ALL" })
+                    }
+                    options={[
+                      { label: "All Duty Statuses", value: "ALL" },
+                      { label: "Duty Pending", value: "Pending" },
+                      { label: "Duty Paid", value: "Paid" },
+                    ]}
+                  />
+                </div>
+              </>
+            }
+            advancedFilters={
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Select
+                  label="Customs Office"
+                  value={filters.customsOffice || ""}
+                  onChange={(e) => setFilters({ customsOffice: e.target.value })}
+                  options={[
+                    { label: "All Customs Offices", value: "" },
+                    ...MOCK_CUSTOMS_OFFICES.map((o) => ({ label: o, value: o })),
+                  ]}
                 />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                  {statusChartData.slice(0, 6).map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex flex-col justify-between">
-          <div>
-            <CardTitle className="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-2">
-              Import vs Export Volume
-            </CardTitle>
-
-            <div className="space-y-3 pt-2 text-xs">
-              <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/40 flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-slate-200 block">Import Declarations</span>
-                  <span className="text-slate-400 text-[10px]">Inbound port clearances</span>
-                </div>
-                <span className="font-extrabold font-mono text-sky-400 text-sm">
-                  {declarations.filter((d) => d.customsType === "Import").length}
-                </span>
               </div>
+            }
+          />
 
-              <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/40 flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-slate-200 block">Export Declarations</span>
-                  <span className="text-slate-400 text-[10px]">Outbound shipping bills</span>
-                </div>
-                <span className="font-extrabold font-mono text-emerald-400 text-sm">
-                  {declarations.filter((d) => d.customsType === "Export").length}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <span className="text-[10px] text-slate-400 italic block pt-2 border-t border-slate-800">
-            * Fully integrated with Phase 10 Document Center verification.
-          </span>
-        </Card>
-      </div>
-
-      {/* Search & Filter Toolbar */}
-      <Card className="p-4 space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Search */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <Input
-              value={filters.search || ""}
-              onChange={(e) => setFilters({ search: e.target.value })}
-              placeholder="Search by Declaration #, Job #, Shipment #, Container #, Customer, Broker, Office..."
-              className="pl-9 text-xs"
+          {filteredDeclarations.length === 0 && !isLoading ? (
+            <Card className="p-8">
+              <EmptyState
+                title="No customs declarations found"
+                description={
+                  activeFilterCount > 0 || activeTab !== "all"
+                    ? "Try clearing active filters or switching tabs."
+                    : "Create a customs declaration to start filing and duty workflows."
+                }
+                actionLabel={activeFilterCount > 0 ? "Clear filters" : "Create Declaration"}
+                onAction={
+                  activeFilterCount > 0 ? clearFilters : () => openFormModal(null)
+                }
+              />
+            </Card>
+          ) : (
+            <DataTable
+              data={filteredDeclarations}
+              columns={columns}
+              isLoading={isLoading}
+              hideToolbar
+              onRowClick={(dec) => router.push(`/operations/customs/${dec.id}`)}
             />
-          </div>
-
-          {/* Filter Selectors */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="w-36">
-              <Select
-                value={filters.customsType || "ALL"}
-                onChange={(e) => setFilters({ customsType: e.target.value as any })}
-                options={[
-                  { label: "All Types", value: "ALL" },
-                  ...CUSTOMS_TYPES.map((t) => ({ label: `${t}s`, value: t })),
-                ]}
-              />
-            </div>
-
-            <div className="w-40">
-              <Select
-                value={filters.customsOffice || ""}
-                onChange={(e) => setFilters({ customsOffice: e.target.value })}
-                options={[
-                  { label: "All Customs Offices", value: "" },
-                  ...MOCK_CUSTOMS_OFFICES.map((o) => ({ label: o, value: o })),
-                ]}
-              />
-            </div>
-
-            <div className="w-36">
-              <Select
-                value={filters.dutyStatus || "ALL"}
-                onChange={(e) => setFilters({ dutyStatus: e.target.value as any })}
-                options={[
-                  { label: "All Duty Statuses", value: "ALL" },
-                  { label: "Duty Paid", value: "Paid" },
-                  { label: "Duty Pending", value: "Pending" },
-                ]}
-              />
-            </div>
-
-            {activeFilterCount > 0 && (
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={clearFilters}
-                className="text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
-              >
-                Clear Filters ({activeFilterCount})
-              </Button>
-            )}
-          </div>
+          )}
         </div>
-      </Card>
+      )}
 
-      {/* Main Table */}
-      <Card className="p-0 overflow-hidden">
-        <DataTable data={declarations} columns={columns} isLoading={isLoading} />
-      </Card>
-
-      {/* Dialog Modals */}
-      <CustomsFormModal isOpen={isFormModalOpen} onClose={closeFormModal} declaration={selectedDeclaration} />
-
-      <CustomsFilingModal isOpen={isFilingModalOpen} onClose={closeFilingModal} declaration={selectedDeclaration} />
-
-      <DutyPaymentModal isOpen={isDutyModalOpen} onClose={closeDutyModal} declaration={selectedDeclaration} />
-
+      <CustomsFormModal
+        isOpen={isFormModalOpen}
+        onClose={closeFormModal}
+        declaration={selectedDeclaration}
+      />
+      <CustomsFilingModal
+        isOpen={isFilingModalOpen}
+        onClose={closeFilingModal}
+        declaration={selectedDeclaration}
+      />
+      <DutyPaymentModal
+        isOpen={isDutyModalOpen}
+        onClose={closeDutyModal}
+        declaration={selectedDeclaration}
+      />
       <ExaminationModal
         isOpen={isExaminationModalOpen}
         onClose={closeExaminationModal}
         declaration={selectedDeclaration}
       />
-
-      <CustomsQueryModal isOpen={isQueryModalOpen} onClose={closeQueryModal} declaration={selectedDeclaration} />
-    </div>
+      <CustomsQueryModal
+        isOpen={isQueryModalOpen}
+        onClose={closeQueryModal}
+        declaration={selectedDeclaration}
+      />
+    </PageContainer>
   );
 }

@@ -1,34 +1,78 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Menu,
   Search,
   Bell,
-  User,
   ChevronDown,
-  Building,
+  ChevronRight,
   CheckCircle2,
   AlertTriangle,
   LogOut,
   Moon,
   Sun,
-  Shield,
   Check,
-  PanelLeftOpen,
-  Compass,
-  Sliders,
+  Building2,
+  Settings,
 } from "lucide-react";
 import { useAppStore, ActiveRegion, REGION_CONFIGS } from "@/store/use-app-store";
 import { cn } from "@/lib/utils";
 
+const SEGMENT_LABELS: Record<string, string> = {
+  sales: "Commercial",
+  crm: "CRM",
+  leads: "Leads",
+  companies: "Companies",
+  contacts: "Contacts",
+  customers: "Customers",
+  enquiries: "Enquiries",
+  rates: "Rates",
+  comparison: "Comparison",
+  quotations: "Quotations",
+  builder: "Builder",
+  activities: "Activities",
+  tasks: "Follow-ups",
+  operations: "Operations",
+  jobs: "Jobs",
+  shipments: "Shipments",
+  bookings: "Bookings",
+  containers: "Containers",
+  transport: "Transport",
+  customs: "Customs",
+  delivery: "Delivery",
+  pod: "POD Verification",
+  create: "Create",
+  warehouse: "Warehouse",
+  locations: "Locations",
+  grn: "GRN",
+  inventory: "Inventory",
+  picking: "Picking",
+  packing: "Packing",
+  dispatch: "Dispatch",
+  documents: "Documents",
+  center: "Document Center",
+  verification: "Verification",
+  requirements: "Requirements",
+  templates: "Templates",
+  admin: "Administration",
+  settings: "Settings",
+};
+
+const SEGMENT_HREFS: Record<string, string> = {
+  sales: "/sales/crm",
+  operations: "/operations/jobs",
+  warehouse: "/warehouse/inventory",
+  documents: "/documents/center",
+  admin: "/admin/settings",
+};
+
 export function Topbar() {
+  const pathname = usePathname();
   const router = useRouter();
   const {
-    isSidebarCollapsed,
-    toggleSidebarCollapse,
     setMobileSidebarOpen,
     setGlobalSearchOpen,
     notifications,
@@ -42,9 +86,18 @@ export function Topbar() {
     setActiveRegion,
   } = useAppStore();
 
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showRegionMenu, setShowRegionMenu] = useState(false);
+  const [openMenu, setOpenMenu] = useState<"region" | "notifications" | "user" | null>(null);
+  const menusRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menusRef.current && !menusRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleLogout = async () => {
     try {
@@ -59,101 +112,207 @@ export function Topbar() {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  // Build clean breadcrumb trail from current route
+  const segments = pathname.split("/").filter(Boolean);
+  const crumbs =
+    segments.length === 0
+      ? [{ label: "Overview", href: "/" }]
+      : [
+          { label: "Overview", href: "/" },
+          ...segments.map((seg, idx) => {
+            const fullPath = "/" + segments.slice(0, idx + 1).join("/");
+            const mappedHref = idx === 0 && SEGMENT_HREFS[seg] ? SEGMENT_HREFS[seg] : fullPath;
+            return {
+              label: SEGMENT_LABELS[seg] || decodeURIComponent(seg),
+              href: mappedHref,
+            };
+          }),
+        ];
+
+  const userInitials = user.name
+    .split(" ")
+    .slice(0, 2)
+    .map((p) => p.charAt(0))
+    .join("");
+
   return (
-    <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30 px-4 lg:px-6 flex items-center justify-between transition-colors">
-      {/* Left section: Mobile menu & Quick Search */}
-      <div className="flex items-center gap-3">
+    <header className="h-14 border-b border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4">
+      {/* Left: Mobile Menu Trigger + Breadcrumb Navigation */}
+      <div className="flex items-center gap-3 min-w-0">
         <button
+          type="button"
           onClick={() => setMobileSidebarOpen(true)}
-          className="p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+          className="p-2 -ml-2 rounded-md text-[#64748B] hover:text-[#172033] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+          aria-label="Open navigation menu"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Global Search Button */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] min-w-0 overflow-hidden">
+          {crumbs.map((crumb, idx) => {
+            const isLast = idx === crumbs.length - 1;
+            return (
+              <React.Fragment key={`${crumb.label}-${idx}`}>
+                {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />}
+                {isLast ? (
+                  <span className="font-semibold text-[#172033] dark:text-slate-100 truncate">
+                    {crumb.label}
+                  </span>
+                ) : (
+                  <Link
+                    href={crumb.href}
+                    className="hidden sm:inline text-[#64748B] dark:text-slate-400 hover:text-[#172033] dark:hover:text-slate-200 transition-colors truncate"
+                  >
+                    {crumb.label}
+                  </Link>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Right: Global Search, Branch Switcher, Theme, Notifications, Profile */}
+      <div ref={menusRef} className="flex items-center gap-2 shrink-0">
+        {/* Global Search */}
         <button
+          type="button"
           onClick={() => setGlobalSearchOpen(true)}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600 transition-all w-48 sm:w-64 md:w-80 justify-between"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[13px] text-[#64748B] dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600 transition-colors sm:w-56 md:w-64 justify-between cursor-pointer"
+          aria-label="Open global search"
         >
-          <div className="flex items-center gap-2 truncate">
-            <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="truncate">Search Jobs, Customers, Invoices...</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <Search className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+            <span className="hidden sm:inline truncate">Search...</span>
           </div>
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono text-slate-400 shrink-0">
+          <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[11px] font-mono text-[#64748B] dark:text-slate-400">
             ⌘K
           </kbd>
         </button>
-      </div>
 
-      {/* Right section: Hub Switcher, Theme, Notifications & User */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Interactive Hub & Dataset Switcher Dropdown */}
+        {/* Organization / Branch Switcher */}
         <div className="relative">
           <button
-            onClick={() => {
-              setShowRegionMenu(!showRegionMenu);
-              setShowNotifications(false);
-              setShowUserMenu(false);
-            }}
-            className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/80 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer"
-            title="Switch Active Operations Hub / Dataset"
+            type="button"
+            onClick={() => setOpenMenu(openMenu === "region" ? null : "region")}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] font-medium text-[#172033] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            title="Switch branch or region"
           >
-            <Compass className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-            <span className="hidden sm:inline font-bold">{currentOrg.branch}</span>
-            <span className="sm:hidden font-bold">{activeRegion === "chennai" ? "Chennai" : activeRegion === "mumbai" ? "Mumbai" : "All"}</span>
-            <ChevronDown className="w-3 h-3 text-sky-500/70 shrink-0" />
+            <Building2 className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+            <span className="hidden md:inline truncate max-w-[130px]">{currentOrg.branch}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
           </button>
 
-          {showRegionMenu && (
-            <div className="absolute right-0 mt-2 w-72 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-50 p-2 text-xs animate-in fade-in duration-150">
-              <div className="px-2.5 py-1.5 border-b border-slate-100 dark:border-slate-800">
-                <span className="font-extrabold text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
-                  Select Active Hub / Dataset
-                </span>
-                <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                  Switches all leads, jobs, and consignments
+          {openMenu === "region" && (
+            <div className="absolute right-0 mt-1.5 w-68 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-lg z-50 p-1.5 text-[13px]">
+              <div className="px-2.5 py-1.5 border-b border-[#E2E8F0] dark:border-slate-800 mb-1">
+                <span className="text-[11px] font-semibold text-[#64748B] dark:text-slate-400 uppercase tracking-wider block">
+                  Operations Branch
                 </span>
               </div>
 
-              <div className="py-1 space-y-0.5">
-                {(["chennai", "mumbai", "all"] as ActiveRegion[]).map((regionKey) => {
-                  const cfg = REGION_CONFIGS[regionKey];
-                  const isSelected = activeRegion === regionKey;
-                  return (
-                    <button
-                      key={regionKey}
-                      onClick={() => {
-                        setActiveRegion(regionKey, true);
-                        setShowRegionMenu(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between transition-colors cursor-pointer",
-                        isSelected
-                          ? "bg-sky-50 dark:bg-sky-600/20 text-sky-700 dark:text-sky-300 font-bold"
-                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      )}
-                    >
-                      <div className="truncate pr-2">
-                        <span className="block truncate font-semibold">{cfg.branch}</span>
-                        <span className="block text-[10px] text-slate-400 dark:text-slate-500 truncate">
-                          {cfg.primaryPort}
-                        </span>
-                      </div>
-                      {isSelected && <Check className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
+              {(["chennai", "mumbai", "all"] as ActiveRegion[]).map((regionKey) => {
+                const cfg = REGION_CONFIGS[regionKey];
+                const isSelected = activeRegion === regionKey;
+                return (
+                  <button
+                    key={regionKey}
+                    type="button"
+                    onClick={() => {
+                      setActiveRegion(regionKey, true);
+                      setOpenMenu(null);
+                    }}
+                    className={cn(
+                      "w-full text-left px-2.5 py-2 rounded-md flex items-center justify-between transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-[#EFF6FF] dark:bg-blue-950/50 text-[#2563EB] dark:text-blue-400 font-semibold"
+                        : "text-[#172033] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800"
+                    )}
+                  >
+                    <div className="min-w-0 pr-2">
+                      <span className="block truncate">{cfg.branch}</span>
+                      <span className="block text-[11px] text-[#64748B] dark:text-slate-400 truncate font-normal">
+                        {cfg.primaryPort}
+                      </span>
+                    </div>
+                    {isSelected && <Check className="w-4 h-4 text-[#2563EB] shrink-0" />}
+                  </button>
+                );
+              })}
 
-              <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-1 mt-1 border-t border-[#E2E8F0] dark:border-slate-800">
                 <Link
                   href="/admin/settings"
-                  onClick={() => setShowRegionMenu(false)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-semibold text-[11px] transition-colors"
+                  onClick={() => setOpenMenu(null)}
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[#64748B] dark:text-slate-300 hover:text-[#172033] dark:hover:text-slate-100 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 text-[12px] font-medium"
                 >
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>Administration Settings →</span>
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Branch & EDI Settings</span>
                 </Link>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Notifications */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setOpenMenu(openMenu === "notifications" ? null : "notifications")}
+            className="p-2 rounded-md text-[#64748B] hover:text-[#172033] dark:hover:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors relative cursor-pointer"
+            aria-label="Notifications"
+          >
+            <Bell className="w-4 h-4" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#2563EB]" />
+            )}
+          </button>
+
+          {openMenu === "notifications" && (
+            <div className="absolute right-0 mt-1.5 w-80 sm:w-96 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-lg z-50 p-3">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[#E2E8F0] dark:border-slate-800">
+                <span className="font-semibold text-[13px] text-[#172033] dark:text-slate-100">
+                  Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
+                </span>
+                {notifications.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearAllNotifications}
+                    className="text-[12px] text-[#64748B] hover:text-[#172033] dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-1.5 pt-2.5 max-h-72 overflow-y-auto">
+                {notifications.length > 0 ? (
+                  notifications.map((n) => (
+                    <button
+                      type="button"
+                      key={n.id}
+                      onClick={() => markNotificationAsRead(n.id)}
+                      className={cn(
+                        "w-full text-left flex items-start gap-2.5 p-2.5 rounded-md text-[12px] transition-colors border cursor-pointer",
+                        n.read
+                          ? "bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-800 opacity-65"
+                          : "bg-[#F8FAFC] dark:bg-slate-800/60 border-[#E2E8F0] dark:border-slate-700"
+                      )}
+                    >
+                      {n.type === "warning" && <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />}
+                      {n.type === "success" && <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />}
+                      {n.type === "danger" && <AlertTriangle className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />}
+                      {n.type === "info" && <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium text-[#172033] dark:text-slate-100">{n.title}</p>
+                        <p className="text-[#64748B] dark:text-slate-400 mt-0.5">{n.message}</p>
+                        <span className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1 block">{n.timestamp}</span>
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="text-[13px] text-[#64748B] text-center py-6">No pending notifications.</div>
+                )}
               </div>
             </div>
           )}
@@ -161,131 +320,58 @@ export function Topbar() {
 
         {/* Theme Toggle */}
         <button
+          type="button"
           onClick={toggleDarkMode}
-          className="p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          className="p-2 rounded-md text-[#64748B] hover:text-[#172033] dark:hover:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
         >
-          {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+          {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
-
-        {/* Notifications Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => {
-              setShowNotifications(!showNotifications);
-              setShowUserMenu(false);
-            }}
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative"
-          >
-            <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-            )}
-          </button>
-
-          {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 logistics-card p-4 shadow-xl z-50 animate-in fade-in duration-150">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                  Operational Alerts
-                </span>
-                <div className="flex items-center gap-2">
-                  {unreadCount > 0 && (
-                    <span className="text-[10px] bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold px-2 py-0.5 rounded-full">
-                      {unreadCount} Unread
-                    </span>
-                  )}
-                  {notifications.length > 0 && (
-                    <button
-                      onClick={clearAllNotifications}
-                      className="text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                    >
-                      Clear All
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-2 pt-3 max-h-72 overflow-y-auto">
-                {notifications.length > 0 ? (
-                  notifications.map((n) => (
-                    <div
-                      key={n.id}
-                      onClick={() => markNotificationAsRead(n.id)}
-                      className={cn(
-                        "flex items-start gap-2.5 p-2.5 rounded-lg text-xs transition-colors cursor-pointer border",
-                        n.type === "warning" && "bg-amber-50/50 dark:bg-amber-950/20 border-amber-200/50 dark:border-amber-800/30",
-                        n.type === "success" && "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/50 dark:border-emerald-800/30",
-                        n.type === "danger" && "bg-rose-50/50 dark:bg-rose-950/20 border-rose-200/50 dark:border-rose-800/30",
-                        n.type === "info" && "bg-sky-50/50 dark:bg-sky-950/20 border-sky-200/50 dark:border-sky-800/30",
-                        n.read && "opacity-60"
-                      )}
-                    >
-                      {n.type === "warning" && <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
-                      {n.type === "success" && <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />}
-                      {n.type === "danger" && <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />}
-                      {n.type === "info" && <CheckCircle2 className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />}
-                      <div className="flex-1">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200">{n.title}</p>
-                        <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">{n.message}</p>
-                        <span className="text-[10px] text-slate-400 mt-1 block">{n.timestamp}</span>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-xs text-slate-400 text-center py-6">No operational alerts.</div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* User Profile */}
         <div className="relative">
           <button
-            onClick={() => {
-              setShowUserMenu(!showUserMenu);
-              setShowNotifications(false);
-            }}
-            className="flex items-center gap-2.5 pl-2 pr-2 sm:pr-3 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            type="button"
+            onClick={() => setOpenMenu(openMenu === "user" ? null : "user")}
+            className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-md hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            aria-label="User menu"
           >
-            <div className="w-8 h-8 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
-              {user.name.split(" ")[0].charAt(0) + user.name.split(" ")[1].charAt(0)}
+            <div className="w-7 h-7 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-semibold text-xs shrink-0">
+              {userInitials}
             </div>
-            <div className="hidden sm:block text-left">
-              <span className="block text-xs font-bold text-slate-900 dark:text-slate-100">
+            <div className="hidden lg:block text-left">
+              <span className="block text-[13px] font-medium text-[#172033] dark:text-slate-100 leading-tight">
                 {user.name}
               </span>
-              <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+              <span className="block text-[11px] text-[#64748B] dark:text-slate-400 leading-tight">
                 {user.role}
               </span>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8] hidden sm:block" />
           </button>
 
-          {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-60 logistics-card p-2 shadow-xl z-50 animate-in fade-in duration-150 text-xs space-y-1">
-              <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
-                <p className="font-bold text-slate-900 dark:text-slate-100">{user.name}</p>
-                <p className="text-slate-400 text-[11px]">{user.email}</p>
-                <span className="inline-block mt-1 text-[10px] bg-sky-500/10 text-sky-400 font-semibold px-2 py-0.5 rounded">
-                  {user.department}
-                </span>
+          {openMenu === "user" && (
+            <div className="absolute right-0 mt-1.5 w-56 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-lg z-50 p-1.5 text-[13px] space-y-0.5">
+              <div className="px-2.5 py-2 border-b border-[#E2E8F0] dark:border-slate-800 mb-1">
+                <p className="font-semibold text-[#172033] dark:text-slate-100">{user.name}</p>
+                <p className="text-[#64748B] dark:text-slate-400 text-[12px] truncate">{user.email}</p>
               </div>
-              <button className="w-full text-left px-3 py-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                <User className="w-3.5 h-3.5" />
-                Profile Settings
-              </button>
-              <button className="w-full text-left px-3 py-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                <Shield className="w-3.5 h-3.5" />
-                Role Permissions
-              </button>
-              <button
-                onClick={handleLogout}
-                className="w-full text-left px-3 py-2 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-rose-600 dark:text-rose-400 flex items-center gap-2 cursor-pointer transition-colors"
+              <Link
+                href="/admin/settings"
+                onClick={() => setOpenMenu(null)}
+                className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[#F8FAFC] dark:hover:bg-slate-800 text-[#172033] dark:text-slate-200 flex items-center gap-2"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                Sign Out
+                <Settings className="w-4 h-4 text-[#64748B]" />
+                <span>Settings</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full text-left px-2.5 py-2 rounded-md hover:bg-[#FEF2F2] dark:hover:bg-rose-950/30 text-[#B91C1C] dark:text-rose-400 flex items-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out</span>
               </button>
             </div>
           )}

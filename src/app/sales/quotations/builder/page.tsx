@@ -2,27 +2,28 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/form";
 import { QuotationLineItem } from "@/types/quotation";
 import { useEnquiryStore } from "@/store/use-enquiry-store";
 import { useRateStore } from "@/store/use-rate-store";
 import { useQuotationStore } from "@/store/use-quotation-store";
 import { formatCurrency } from "@/lib/utils";
 import {
-  FileText,
   Plus,
   Trash2,
-  Lock,
   ArrowRight,
   CheckCircle2,
-  Percent,
-  DollarSign,
-  ShieldAlert,
-  Sparkles,
+  Lock,
+  ChevronDown,
+  ChevronUp,
+  Send,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -36,16 +37,13 @@ function QuotationBuilderContent() {
   const { addQuotation } = useQuotationStore();
 
   const [selectedEnquiryId, setSelectedEnquiryId] = useState(defaultEnquiryId);
-
   const selectedEnquiry = enquiries.find((e) => e.id === selectedEnquiryId) || enquiries[0];
 
-  // Auto-loaded estimated cost from Phase 4 Rate Management
   const initialInternalCost = getEstimatedTotalCost(selectedEnquiry?.id || "ENQ-2026-001") || 108000;
 
-  // Commercial Pricing State
   const [internalCost, setInternalCost] = useState(initialInternalCost);
   const [marginType, setMarginType] = useState<"fixed" | "percentage">("fixed");
-  const [marginValue, setMarginValue] = useState(22000); // Default ₹22,000 margin
+  const [marginValue, setMarginValue] = useState(22000);
   const [discountType, setDiscountType] = useState<"fixed" | "percentage">("fixed");
   const [discountValue, setDiscountValue] = useState(0);
   const [taxName, setTaxName] = useState("GST");
@@ -54,11 +52,11 @@ function QuotationBuilderContent() {
   const [transitTime, setTransitTime] = useState("5 - 7 Days");
   const [incoterm, setIncoterm] = useState(selectedEnquiry?.incoterm || "FOB");
   const [validUntil, setValidUntil] = useState("2026-08-31");
+  const [showAdvancedPricing, setShowAdvancedPricing] = useState(false);
   const [termsAndConditions, setTermsAndConditions] = useState(
     "1. Rates subject to space & equipment availability.\n2. Demurrage free time: 7 days at POD.\n3. Tariff includes BAF and THC surcharges.\n4. Payment terms: Net 30 Days."
   );
 
-  // Line items
   const [lineItems, setLineItems] = useState<QuotationLineItem[]>([
     {
       id: "ITEM-1",
@@ -107,7 +105,6 @@ function QuotationBuilderContent() {
     },
   ]);
 
-  // Sync when enquiry selection changes
   useEffect(() => {
     if (selectedEnquiry) {
       const cost = getEstimatedTotalCost(selectedEnquiry.id) || 108000;
@@ -116,19 +113,15 @@ function QuotationBuilderContent() {
     }
   }, [selectedEnquiryId]);
 
-  // Calculations Pipeline
   const lineItemsSubtotal = lineItems.reduce((sum, item) => sum + item.totalPrice, 0);
-
-  // Margin calculation
   const marginAmount = marginType === "percentage" ? (internalCost * marginValue) / 100 : marginValue;
   const marginPercentage = internalCost > 0 ? (marginAmount / internalCost) * 100 : 0;
   const sellingPriceBeforeDiscount = internalCost + marginAmount;
-
-  // Discount calculation
-  const discountAmount = discountType === "percentage" ? (sellingPriceBeforeDiscount * discountValue) / 100 : discountValue;
+  const discountAmount =
+    discountType === "percentage"
+      ? (sellingPriceBeforeDiscount * discountValue) / 100
+      : discountValue;
   const taxableAmount = Math.max(0, sellingPriceBeforeDiscount - discountAmount);
-
-  // Tax calculation
   const taxAmount = (taxableAmount * taxPercentage) / 100;
   const grandTotal = taxableAmount + taxAmount;
 
@@ -152,7 +145,7 @@ function QuotationBuilderContent() {
     setLineItems(lineItems.filter((item) => item.id !== id));
   };
 
-  const handleUpdateLineItem = (id: string, key: keyof QuotationLineItem, value: any) => {
+  const handleUpdateLineItem = (id: string, key: keyof QuotationLineItem, value: string | number) => {
     setLineItems(
       lineItems.map((item) => {
         if (item.id === id) {
@@ -211,90 +204,106 @@ function QuotationBuilderContent() {
       sentAt: status === "Sent" ? new Date().toISOString().split("T")[0] : undefined,
     });
 
-    toast.success(`Generated Commercial Quotation ${newQuot.quotationNumber}`);
+    toast.success(`Created Quotation ${newQuot.quotationNumber}`);
     router.push(`/sales/quotations/${newQuot.id}`);
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+    <PageContainer>
       <PageHeader
-        title="Interactive Commercial Quotation Builder"
-        subtitle="Load enquiry specs & Rate Management costs, apply commercial margins, and build customer-facing quotations."
+        title="Quotation Builder"
+        subtitle="Build a customer quotation from an enquiry, set your margin, and review totals."
         breadcrumbs={[
-          { label: "Sales & CRM", href: "/sales/crm" },
+          { label: "Commercial", href: "/sales/crm" },
           { label: "Quotations", href: "/sales/quotations" },
-          { label: "Quotation Builder" },
+          { label: "Builder" },
         ]}
       />
 
-      {/* Main Grid: Left Builder & Right Real-Time Financial Split Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Columns: Builder Controls & Line Items */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* STEP 1: ENQUIRY & CUSTOMER SELECTION */}
+        {/* Left 2 Columns: Guided Steps */}
+        <div className="lg:col-span-2 space-y-5">
+          {/* Step 1: Customer & Enquiry */}
           <Card className="p-5 space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-sky-500 flex items-center gap-2">
-              <FileText className="w-4 h-4" />
-              1. Source Enquiry & Shipper Details
-            </h3>
+            <div className="border-b border-[#E2E8F0] dark:border-slate-800 pb-3">
+              <h2 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
+                1. Customer & Enquiry
+              </h2>
+              <p className="text-[12px] text-[#64748B]">
+                Select the source enquiry to prefill shipper and shipment details.
+              </p>
+            </div>
 
             <Select
-              label="Select Customer Enquiry / RFQ"
+              label="Source Enquiry"
               value={selectedEnquiryId}
               onChange={(e) => setSelectedEnquiryId(e.target.value)}
               options={enquiries.map((enq) => ({
-                label: `${enq.enquiryNumber} - ${enq.customerName} (${enq.origin.split(" ")[0]} → ${enq.destination.split(" ")[0]})`,
+                label: `${enq.enquiryNumber} — ${enq.customerName} (${enq.origin.split(" ")[0]} → ${enq.destination.split(" ")[0]})`,
                 value: enq.id,
               }))}
             />
 
             {selectedEnquiry && (
-              <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-md bg-[#F8FAFC] dark:bg-slate-950/40 border border-[#E2E8F0] dark:border-slate-800 text-[13px]">
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold block uppercase">Shipper Customer</span>
-                  <span className="font-bold text-slate-900 dark:text-slate-100">{selectedEnquiry.customerName}</span>
-                  <span className="block text-slate-400 text-[11px]">{selectedEnquiry.contactName} ({selectedEnquiry.contactEmail})</span>
+                  <span className="text-[12px] text-[#64748B] block">Customer</span>
+                  <span className="font-semibold text-[#172033] dark:text-slate-100">
+                    {selectedEnquiry.customerName}
+                  </span>
+                  <span className="block text-[12px] text-[#64748B]">
+                    {selectedEnquiry.contactName} ({selectedEnquiry.contactEmail})
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold block uppercase">Route & Equipment</span>
-                  <span className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+                  <span className="text-[12px] text-[#64748B] block">Shipment Details</span>
+                  <span className="font-semibold text-[#172033] dark:text-slate-100 flex items-center gap-1">
                     <span>{selectedEnquiry.origin.split(" ")[0]}</span>
-                    <ArrowRight className="w-3 h-3 text-sky-500" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8]" />
                     <span>{selectedEnquiry.destination.split(" ")[0]}</span>
                   </span>
-                  <span className="block text-slate-400 text-[11px]">{selectedEnquiry.transportMode} • {selectedEnquiry.containerType}</span>
+                  <span className="block text-[12px] text-[#64748B]">
+                    {selectedEnquiry.transportMode} • {selectedEnquiry.containerType}
+                  </span>
                 </div>
               </div>
             )}
           </Card>
 
-          {/* STEP 2: MARGIN & INTERNAL COST CONFIGURATOR */}
+          {/* Step 2: Internal Cost & Margin */}
           <Card className="p-5 space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-sky-500 flex items-center gap-2">
-              <DollarSign className="w-4 h-4" />
-              2. Commercial Profit Margin Configurator
-            </h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-slate-800 pb-3">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
+                  2. Internal Cost & Commercial Margin
+                </h2>
+                <p className="text-[12px] text-[#64748B]">
+                  Internal costs are never visible on the customer quotation.
+                </p>
+              </div>
+              <Badge variant="warning" size="sm" className="gap-1">
+                <Lock className="w-3 h-3" /> Internal Only
+              </Badge>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Input
-                label="Estimated Internal Cost (Confidential)"
+                label="Estimated Internal Cost (₹)"
                 type="number"
                 value={internalCost}
                 onChange={(e) => setInternalCost(Number(e.target.value))}
               />
-
               <Select
                 label="Margin Type"
                 value={marginType}
-                onChange={(e) => setMarginType(e.target.value as any)}
+                onChange={(e) => setMarginType(e.target.value as "fixed" | "percentage")}
                 options={[
-                  { label: "Fixed Currency Margin (₹)", value: "fixed" },
-                  { label: "Percentage Margin (%)", value: "percentage" },
+                  { label: "Fixed Amount (₹)", value: "fixed" },
+                  { label: "Percentage (%)", value: "percentage" },
                 ]}
               />
-
               <Input
-                label={marginType === "fixed" ? "Margin Amount (₹)" : "Margin Percentage (%)"}
+                label={marginType === "fixed" ? "Margin Amount (₹)" : "Margin (%)"}
                 type="number"
                 value={marginValue}
                 onChange={(e) => setMarginValue(Number(e.target.value))}
@@ -302,29 +311,36 @@ function QuotationBuilderContent() {
             </div>
           </Card>
 
-          {/* STEP 3: CUSTOMER LINE ITEMS EDITOR */}
+          {/* Step 3: Customer-Facing Line Items */}
           <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-sky-500">
-                3. Customer-Facing Line Items
-              </h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-slate-800 pb-3">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
+                  3. Customer Line Items
+                </h2>
+                <p className="text-[12px] text-[#64748B]">
+                  Charges displayed to the customer on the quotation.
+                </p>
+              </div>
               <Button variant="outline" size="xs" icon={Plus} onClick={handleAddLineItem}>
-                Add Line Item
+                Add Line
               </Button>
             </div>
 
             <div className="space-y-3">
               {lineItems.map((item) => (
-                <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-2 p-3 rounded-lg border border-slate-200 dark:border-slate-800 text-xs items-center">
-                  <div className="md:col-span-5">
+                <div
+                  key={item.id}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-3 rounded-md border border-[#E2E8F0] dark:border-slate-800 items-end"
+                >
+                  <div className="sm:col-span-5">
                     <Input
                       label="Description"
                       value={item.description}
                       onChange={(e) => handleUpdateLineItem(item.id, "description", e.target.value)}
                     />
                   </div>
-
-                  <div className="md:col-span-2">
+                  <div className="sm:col-span-2">
                     <Input
                       label="Qty"
                       type="number"
@@ -332,8 +348,7 @@ function QuotationBuilderContent() {
                       onChange={(e) => handleUpdateLineItem(item.id, "quantity", Number(e.target.value))}
                     />
                   </div>
-
-                  <div className="md:col-span-2">
+                  <div className="sm:col-span-2">
                     <Input
                       label="Unit Price (₹)"
                       type="number"
@@ -341,16 +356,18 @@ function QuotationBuilderContent() {
                       onChange={(e) => handleUpdateLineItem(item.id, "unitPrice", Number(e.target.value))}
                     />
                   </div>
-
-                  <div className="md:col-span-2 font-mono font-bold text-slate-900 dark:text-slate-100 text-right">
-                    <span className="text-[10px] text-slate-400 block font-normal">Line Total</span>
-                    {formatCurrency(item.totalPrice)}
+                  <div className="sm:col-span-2 text-left sm:text-right pb-2">
+                    <span className="text-[11px] text-[#64748B] block">Total</span>
+                    <span className="font-mono font-semibold text-[13px] text-[#172033] dark:text-slate-100">
+                      {formatCurrency(item.totalPrice)}
+                    </span>
                   </div>
-
-                  <div className="md:col-span-1 text-right">
+                  <div className="sm:col-span-1 flex justify-end pb-1">
                     <button
+                      type="button"
                       onClick={() => handleRemoveLineItem(item.id)}
-                      className="p-1.5 text-slate-400 hover:text-rose-500 transition-colors"
+                      aria-label="Remove line item"
+                      className="p-1.5 text-[#64748B] dark:text-slate-400 hover:text-[#B91C1C] dark:hover:text-red-400 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -360,30 +377,49 @@ function QuotationBuilderContent() {
             </div>
           </Card>
 
-          {/* STEP 4: TAX & COMMERCIAL TERMS */}
+          {/* Step 4: Taxes & Terms (with Progressive Disclosure for Advanced Options) */}
           <Card className="p-5 space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-sky-500">
-              4. Commercial Terms, Tax & Validity
-            </h3>
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-slate-800 pb-3">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
+                  4. Taxes & Commercial Terms
+                </h2>
+                <p className="text-[12px] text-[#64748B]">
+                  Configure tax rates, validity, and payment terms.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                icon={showAdvancedPricing ? ChevronUp : ChevronDown}
+                iconPosition="right"
+                onClick={() => setShowAdvancedPricing((v) => !v)}
+              >
+                {showAdvancedPricing ? "Hide Advanced" : "Discounts & Notes"}
+              </Button>
+            </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <Select
-                label="Tax Type"
+                label="Tax"
                 value={taxName}
-                onChange={(e) => setTaxName(e.target.value)}
+                onChange={(e) => {
+                  setTaxName(e.target.value);
+                  if (e.target.value === "Exempt") setTaxPercentage(0);
+                  else setTaxPercentage(18);
+                }}
                 options={[
                   { label: "GST (18%)", value: "GST" },
-                  { label: "Zero Tax (0%)", value: "Exempt" },
+                  { label: "Tax Exempt (0%)", value: "Exempt" },
                 ]}
               />
-
               <Input
                 label="Tax Rate (%)"
                 type="number"
                 value={taxPercentage}
                 onChange={(e) => setTaxPercentage(Number(e.target.value))}
               />
-
               <Select
                 label="Payment Terms"
                 value={paymentTerms}
@@ -395,98 +431,170 @@ function QuotationBuilderContent() {
                   { label: "Advance Payment", value: "Advance Payment" },
                 ]}
               />
-
               <Input
-                label="Valid Until Date"
+                label="Valid Until"
                 type="date"
                 value={validUntil}
                 onChange={(e) => setValidUntil(e.target.value)}
               />
             </div>
+
+            {showAdvancedPricing && (
+              <div className="pt-4 border-t border-[#E2E8F0] dark:border-slate-800 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  <Select
+                    label="Discount Type"
+                    value={discountType}
+                    onChange={(e) => setDiscountType(e.target.value as "fixed" | "percentage")}
+                    options={[
+                      { label: "Fixed (₹)", value: "fixed" },
+                      { label: "Percentage (%)", value: "percentage" },
+                    ]}
+                  />
+                  <Input
+                    label="Discount Value"
+                    type="number"
+                    value={discountValue}
+                    onChange={(e) => setDiscountValue(Number(e.target.value))}
+                  />
+                  <Input
+                    label="Transit Time"
+                    value={transitTime}
+                    onChange={(e) => setTransitTime(e.target.value)}
+                  />
+                  <Select
+                    label="Incoterm"
+                    value={incoterm}
+                    onChange={(e) => setIncoterm(e.target.value)}
+                    options={[
+                      { label: "FOB", value: "FOB" },
+                      { label: "CIF", value: "CIF" },
+                      { label: "DDP", value: "DDP" },
+                      { label: "EXW", value: "EXW" },
+                      { label: "CFR", value: "CFR" },
+                    ]}
+                  />
+                </div>
+                <Textarea
+                  label="Terms & Conditions"
+                  value={termsAndConditions}
+                  onChange={(e) => setTermsAndConditions(e.target.value)}
+                />
+              </div>
+            )}
           </Card>
         </div>
 
-        {/* Right 1 Column: Real-Time Financial Split Panel */}
-        <div className="space-y-4">
+        {/* Right 1 Column: Financial Summary */}
+        <div>
           <Card className="p-5 space-y-5 sticky top-20">
-            {/* CONFIDENTIAL INTERNAL PROFITABILITY PREVIEW */}
-            <div className="p-4 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
-              <div className="flex items-center gap-1.5 text-amber-400 font-bold text-xs uppercase tracking-wider">
-                <ShieldAlert className="w-4 h-4 shrink-0" />
+            {/* Internal Profitability (Confidential) */}
+            <div className="p-4 rounded-md bg-[#FFFBEB] dark:bg-amber-950/30 border border-[#FDE68A] dark:border-amber-800 space-y-2.5 text-[13px]">
+              <div className="flex items-center gap-1.5 text-[#B45309] dark:text-amber-400 font-semibold text-[12px]">
+                <Lock className="w-3.5 h-3.5" />
                 <span>Internal Profitability (Confidential)</span>
               </div>
-
-              <div className="space-y-2 text-xs">
+              <div className="space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Internal Estimated Cost:</span>
-                  <span className="font-mono text-slate-200">{formatCurrency(internalCost)}</span>
+                  <span className="text-[#64748B] dark:text-slate-400">Internal Cost</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-200">
+                    {formatCurrency(internalCost)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Expected Margin Amount:</span>
-                  <span className="font-mono font-bold text-emerald-400">+{formatCurrency(marginAmount)}</span>
-                </div>
-                <div className="flex justify-between border-t border-slate-800 pt-1">
-                  <span className="text-slate-400">Expected Profit Margin %:</span>
-                  <span className="font-mono font-bold text-emerald-400">{marginPercentage.toFixed(2)}%</span>
+                  <span className="text-[#64748B] dark:text-slate-400">Expected Margin</span>
+                  <span className="font-mono font-semibold text-[#15803D] dark:text-emerald-400">
+                    +{formatCurrency(marginAmount)} ({marginPercentage.toFixed(1)}%)
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* CUSTOMER SELLING PRICE SUMMARY */}
-            <div className="p-4 rounded-lg bg-sky-950/30 border border-sky-500/30 space-y-3">
-              <span className="text-[10px] text-sky-400 font-bold uppercase block">Customer Selling Price Summary</span>
-              <div className="space-y-2 text-xs">
+            {/* Customer Selling Price */}
+            <div className="p-4 rounded-md bg-[#F8FAFC] dark:bg-slate-950/40 border border-[#E2E8F0] dark:border-slate-800 space-y-2.5 text-[13px]">
+              <span className="text-[12px] font-semibold text-[#172033] dark:text-slate-200 block">
+                Customer Quotation Summary
+              </span>
+              <div className="space-y-1.5 text-[#64748B] dark:text-slate-400">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Line Items Subtotal:</span>
-                  <span className="font-mono text-slate-200">{formatCurrency(lineItemsSubtotal)}</span>
+                  <span>Line Items Subtotal</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-200">
+                    {formatCurrency(lineItemsSubtotal)}
+                  </span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-[#15803D]">
+                    <span>Discount</span>
+                    <span className="font-mono">-{formatCurrency(discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>Taxable Amount</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-200">
+                    {formatCurrency(taxableAmount)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Taxable Amount ({taxName}):</span>
-                  <span className="font-mono text-slate-200">{formatCurrency(taxableAmount)}</span>
+                  <span>
+                    {taxName} ({taxPercentage}%)
+                  </span>
+                  <span className="font-mono text-[#172033] dark:text-slate-200">
+                    +{formatCurrency(taxAmount)}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">{taxName} ({taxPercentage}%):</span>
-                  <span className="font-mono text-slate-200">+{formatCurrency(taxAmount)}</span>
-                </div>
-                <div className="flex justify-between border-t border-sky-500/30 pt-2">
-                  <span className="font-bold text-slate-100 text-sm">Grand Total:</span>
-                  <span className="font-mono font-bold text-sky-400 text-lg">{formatCurrency(grandTotal)}</span>
+                <div className="flex justify-between border-t border-[#E2E8F0] dark:border-slate-800 pt-2.5 text-[15px] font-semibold text-[#172033] dark:text-white">
+                  <span>Grand Total</span>
+                  <span className="font-mono text-[#2563EB] dark:text-blue-400">
+                    {formatCurrency(grandTotal)}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="space-y-2">
               <Button
                 variant="primary"
                 size="sm"
                 className="w-full"
                 icon={CheckCircle2}
+                onClick={() => handleSaveQuotation("Pending Approval")}
+              >
+                Submit for Approval
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
                 onClick={() => handleSaveQuotation("Draft")}
               >
-                Save Quotation Draft
+                Save as Draft
               </Button>
-
               <Button
                 variant="secondary"
                 size="sm"
                 className="w-full"
-                icon={Sparkles}
-                onClick={() => handleSaveQuotation("Pending Approval")}
+                icon={Send}
+                onClick={() => handleSaveQuotation("Sent")}
               >
-                Submit for Approval
+                Save & Mark Sent
               </Button>
             </div>
           </Card>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }
 
 export default function QuotationBuilderPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-400 text-xs">Loading Commercial Quotation Builder...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-[13px] text-[#64748B]">
+          Loading Quotation Builder...
+        </div>
+      }
+    >
       <QuotationBuilderContent />
     </Suspense>
   );

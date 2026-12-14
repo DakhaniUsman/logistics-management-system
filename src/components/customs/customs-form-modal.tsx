@@ -185,226 +185,136 @@ export function CustomsFormModal({ isOpen, onClose, declaration }: CustomsFormMo
       title={declaration ? `Edit Declaration: ${declaration.declarationNumber}` : "Create Customs Declaration"}
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-xs pt-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Customs Type */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Customs Type *
-            </label>
-            <Select
-              value={watch("customsType")}
-              onChange={(e) => {
-                const val = e.target.value as any;
-                setValue("customsType", val);
-                setValue("direction", val === "Export" ? "Outbound" : "Inbound");
-              }}
-              options={CUSTOMS_TYPES.map((t) => ({ label: `${t} Declaration`, value: t }))}
-            />
-          </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-[13px] pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <Select
+            label="Customs Type *"
+            value={watch("customsType")}
+            onChange={(e) => {
+              const val = e.target.value as any;
+              setValue("customsType", val);
+              setValue("direction", val === "Export" ? "Outbound" : "Inbound");
+            }}
+            options={CUSTOMS_TYPES.map((t) => ({ label: `${t} Declaration`, value: t }))}
+          />
 
-          {/* Direction */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Direction *
-            </label>
-            <Select
-              value={watch("direction")}
-              onChange={(e) => setValue("direction", e.target.value as any)}
-              options={[
-                { label: "Inbound (Import)", value: "Inbound" },
-                { label: "Outbound (Export)", value: "Outbound" },
-              ]}
-            />
-          </div>
+          <Select
+            label="Direction *"
+            value={watch("direction")}
+            onChange={(e) => setValue("direction", e.target.value as any)}
+            options={[
+              { label: "Inbound (Import)", value: "Inbound" },
+              { label: "Outbound (Export)", value: "Outbound" },
+            ]}
+          />
 
-          {/* Job linkage */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Operational Job *
-            </label>
-            <Select
-              value={watch("jobId") || ""}
-              onChange={(e) => {
-                setValue("jobId", e.target.value);
-                setValue("shipmentId", "");
-                setValue("bookingId", "");
-              }}
-              options={[
-                { label: "Select Operational Job", value: "" },
-                ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
-              ]}
-            />
-            {errors.jobId && <span className="text-rose-400 text-[10px] mt-0.5">{errors.jobId.message}</span>}
-          </div>
+          <Select
+            label="Operational Job *"
+            value={watch("jobId") || ""}
+            onChange={(e) => {
+              setValue("jobId", e.target.value);
+              setValue("shipmentId", "");
+              setValue("bookingId", "");
+            }}
+            error={errors.jobId?.message}
+            options={[
+              { label: "Select Operational Job", value: "" },
+              ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
+            ]}
+          />
 
-          {/* Shipment linkage */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Shipment *
-            </label>
-            <Select
-              value={watch("shipmentId") || ""}
-              onChange={(e) => setValue("shipmentId", e.target.value)}
-              options={[
-                { label: "Select Shipment", value: "" },
-                ...availableShipments.map((s) => ({
-                  label: `${s.shipmentNumber} (${s.origin} → ${s.destination})`,
-                  value: s.id,
-                })),
-              ]}
-            />
-            {errors.shipmentId && <span className="text-rose-400 text-[10px] mt-0.5">{errors.shipmentId.message}</span>}
-          </div>
+          <Select
+            label="Shipment *"
+            value={watch("shipmentId") || ""}
+            onChange={(e) => setValue("shipmentId", e.target.value)}
+            error={errors.shipmentId?.message}
+            options={[
+              { label: "Select Shipment", value: "" },
+              ...availableShipments.map((s) => ({
+                label: `${s.shipmentNumber} (${s.origin} → ${s.destination})`,
+                value: s.id,
+              })),
+            ]}
+          />
 
-          {/* Booking Linkage */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Carrier Booking
-            </label>
-            <Select
-              value={watch("bookingId") || ""}
-              onChange={(e) => setValue("bookingId", e.target.value)}
-              options={[
-                { label: "None / Optional", value: "" },
-                ...availableBookings.map((b) => ({ label: `${b.bookingNumber} (${b.carrierName})`, value: b.id })),
-              ]}
-            />
-          </div>
+          <Select
+            label="Carrier Booking"
+            value={watch("bookingId") || ""}
+            onChange={(e) => setValue("bookingId", e.target.value)}
+            options={[
+              { label: "None / Optional", value: "" },
+              ...availableBookings.map((b) => ({ label: `${b.bookingNumber} (${b.carrierName})`, value: b.id })),
+            ]}
+          />
 
-          {/* Container Linkage */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Primary Container
-            </label>
-            <Select
-              value={watch("containerId") || ""}
-              onChange={(e) => setValue("containerId", e.target.value)}
-              options={[
-                { label: "None / Air Freight Cargo", value: "" },
-                ...availableContainers.map((c) => ({
-                  label: `${c.containerNumber} (${c.containerType})`,
-                  value: c.id,
-                })),
-              ]}
-            />
-          </div>
+          <Select
+            label="Primary Container"
+            value={watch("containerId") || ""}
+            onChange={(e) => setValue("containerId", e.target.value)}
+            options={[
+              { label: "None / Air Freight Cargo", value: "" },
+              ...availableContainers.map((c) => ({
+                label: `${c.containerNumber} (${c.containerType})`,
+                value: c.id,
+              })),
+            ]}
+          />
 
-          {/* Customs Office */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Customs Office *
-            </label>
-            <Select
-              value={watch("customsOffice")}
-              onChange={(e) => setValue("customsOffice", e.target.value)}
-              options={MOCK_CUSTOMS_OFFICES.map((o) => ({ label: o, value: o }))}
-            />
-          </div>
+          <Select
+            label="Customs Office *"
+            value={watch("customsOffice")}
+            onChange={(e) => setValue("customsOffice", e.target.value)}
+            options={MOCK_CUSTOMS_OFFICES.map((o) => ({ label: o, value: o }))}
+          />
 
-          {/* Broker */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Customs Broker / Agent *
-            </label>
-            <Select
-              value={watch("brokerId")}
-              onChange={(e) => setValue("brokerId", e.target.value)}
-              options={MOCK_BROKERS.map((b) => ({ label: `${b.name} (${b.contactPerson})`, value: b.id }))}
-            />
-          </div>
+          <Select
+            label="Customs Broker / Agent *"
+            value={watch("brokerId")}
+            onChange={(e) => setValue("brokerId", e.target.value)}
+            options={MOCK_BROKERS.map((b) => ({ label: `${b.name} (${b.contactPerson})`, value: b.id }))}
+          />
 
-          {/* Port of Entry */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Port of Entry *
-            </label>
-            <Input {...register("portOfEntry")} placeholder="e.g. JNPT Port, Mumbai" />
-          </div>
+          <Input label="Port of Entry *" {...register("portOfEntry")} placeholder="e.g. JNPT Port, Mumbai" />
+          <Input label="Port of Exit *" {...register("portOfExit")} placeholder="e.g. Jebel Ali Port, Dubai" />
+          <Input label="Country of Origin *" {...register("countryOfOrigin")} placeholder="e.g. India" />
+          <Input label="Country of Destination *" {...register("countryOfDestination")} placeholder="e.g. UAE" />
 
-          {/* Port of Exit */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Port of Exit *
-            </label>
-            <Input {...register("portOfExit")} placeholder="e.g. Jebel Ali Port, Dubai" />
-          </div>
+          <Select
+            label="Filing Currency *"
+            value={watch("currency")}
+            onChange={(e) => setValue("currency", e.target.value)}
+            options={CUSTOMS_CURRENCIES.map((c) => ({ label: c, value: c }))}
+          />
 
-          {/* Origin */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Country of Origin *
-            </label>
-            <Input {...register("countryOfOrigin")} placeholder="e.g. India" />
-          </div>
+          <Input
+            type="number"
+            label="Invoice Value *"
+            {...register("invoiceValue", { valueAsNumber: true })}
+            placeholder="1000000"
+          />
 
-          {/* Destination */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Country of Destination *
-            </label>
-            <Input {...register("countryOfDestination")} placeholder="e.g. UAE" />
-          </div>
+          <Input
+            type="number"
+            label="Freight Amount"
+            {...register("freightValue", { valueAsNumber: true })}
+            placeholder="50000"
+          />
 
-          {/* Currency */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Filing Currency *
-            </label>
-            <Select
-              value={watch("currency")}
-              onChange={(e) => setValue("currency", e.target.value)}
-              options={CUSTOMS_CURRENCIES.map((c) => ({ label: c, value: c }))}
-            />
-          </div>
-
-          {/* Invoice Value */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Invoice Value *
-            </label>
-            <Input
-              type="number"
-              {...register("invoiceValue", { valueAsNumber: true })}
-              placeholder="1000000"
-            />
-          </div>
-
-          {/* Freight Value */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Freight Amount
-            </label>
-            <Input
-              type="number"
-              {...register("freightValue", { valueAsNumber: true })}
-              placeholder="50000"
-            />
-          </div>
-
-          {/* Insurance Value */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Insurance Amount
-            </label>
-            <Input
-              type="number"
-              {...register("insuranceValue", { valueAsNumber: true })}
-              placeholder="5000"
-            />
-          </div>
+          <Input
+            type="number"
+            label="Insurance Amount"
+            {...register("insuranceValue", { valueAsNumber: true })}
+            placeholder="5000"
+          />
         </div>
 
-        {/* Remarks */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Filing Notes / Remarks
-          </label>
-          <Input {...register("remarks")} placeholder="Add operational notes or HS code information..." />
-        </div>
+        <Input
+          label="Filing Notes / Remarks"
+          {...register("remarks")}
+          placeholder="Add operational notes or HS code information..."
+        />
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>

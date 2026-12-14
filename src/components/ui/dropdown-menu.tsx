@@ -36,36 +36,45 @@ export function DropdownMenu({ trigger, items, align = "right", className }: Dro
 
   return (
     <div className="relative inline-block text-left" ref={menuRef}>
-      <div onClick={() => setIsOpen(!isOpen)}>{trigger}</div>
+      <div
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsOpen(!isOpen);
+        }}
+      >
+        {trigger}
+      </div>
 
       {isOpen && (
         <div
           className={cn(
-            "absolute mt-1.5 w-48 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-50 p-1 animate-in fade-in duration-150",
+            "absolute mt-1.5 w-48 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-lg z-50 p-1",
             align === "right" ? "right-0" : "left-0",
             className
           )}
         >
           {items.map((item, idx) => {
             if (item === "separator") {
-              return <div key={idx} className="my-1 border-t border-slate-100 dark:border-slate-800" />;
+              return <div key={idx} className="my-1 border-t border-[#E2E8F0] dark:border-slate-800" />;
             }
 
             const Icon = item.icon;
 
             return (
               <button
+                type="button"
                 key={idx}
                 disabled={item.disabled}
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   if (item.onClick) item.onClick();
                   setIsOpen(false);
                 }}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors text-left",
+                  "w-full flex items-center justify-between px-2.5 py-2 text-[13px] font-medium rounded-md transition-colors text-left cursor-pointer",
                   item.destructive
-                    ? "text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                    : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800",
+                    ? "text-[#B91C1C] dark:text-rose-400 hover:bg-[#FEF2F2] dark:hover:bg-rose-950/30"
+                    : "text-[#172033] dark:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800",
                   item.disabled && "opacity-50 cursor-not-allowed"
                 )}
               >
@@ -74,7 +83,7 @@ export function DropdownMenu({ trigger, items, align = "right", className }: Dro
                   <span>{item.label}</span>
                 </div>
                 {item.badge && (
-                  <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold px-1.5 py-0.5 rounded">
+                  <span className="text-[11px] bg-[#F1F5F9] dark:bg-slate-800 text-[#64748B] font-medium px-1.5 py-0.5 rounded">
                     {item.badge}
                   </span>
                 )}

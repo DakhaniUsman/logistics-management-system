@@ -1,30 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { useRateStore } from "@/store/use-rate-store";
 import { useEnquiryStore } from "@/store/use-enquiry-store";
 import { formatCurrency } from "@/lib/utils";
-import {
-  SlidersHorizontal,
-  ArrowRight,
-  Ship,
-  Plane,
-  Truck,
-  CheckCircle2,
-  Lock,
-  Plus,
-  Trash2,
-  Sparkles,
-  Award,
-  ExternalLink,
-} from "lucide-react";
-import Link from "next/link";
+import { Award, ExternalLink, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 
 export default function RateComparisonEnginePage() {
@@ -32,210 +20,239 @@ export default function RateComparisonEnginePage() {
   const { enquiries } = useEnquiryStore();
 
   const [selectedEnquiryId, setSelectedEnquiryId] = useState(enquiries[0]?.id || "ENQ-2026-001");
-  const [selectedOrigin, setSelectedOrigin] = useState("Mumbai Port (JNPT)");
-  const [selectedDestination, setSelectedDestination] = useState("Jebel Ali Port");
-  const [selectedCategory, setSelectedCategory] = useState("Ocean Freight");
+  const [selectedOrigin, setSelectedOrigin] = useState("");
+  const [selectedDestination, setSelectedDestination] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
 
   const currentEnquiry = enquiries.find((e) => e.id === selectedEnquiryId) || enquiries[0];
 
-  // Filter ocean rates matching origin & destination
   const matchedRates = rates.filter((r) => {
     if (selectedCategory !== "ALL" && r.rateType !== selectedCategory) return false;
+    if (selectedOrigin && !r.origin.toLowerCase().includes(selectedOrigin.toLowerCase())) return false;
+    if (selectedDestination && !r.destination.toLowerCase().includes(selectedDestination.toLowerCase()))
+      return false;
     return true;
   });
 
-  // Identify lowest rate
   const activeMatchedRates = matchedRates.filter((r) => r.status === "Active");
-  const lowestRate = activeMatchedRates.length > 0
-    ? activeMatchedRates.reduce((min, r) => (r.rate < min.rate ? r : min), activeMatchedRates[0])
-    : null;
+  const lowestRate =
+    activeMatchedRates.length > 0
+      ? activeMatchedRates.reduce((min, r) => (r.rate < min.rate ? r : min), activeMatchedRates[0])
+      : null;
 
   const currentBasket = getBasketForEnquiry(selectedEnquiryId);
   const totalEstimatedCost = getEstimatedTotalCost(selectedEnquiryId);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+    <PageContainer>
       <PageHeader
-        title="Rate Comparison Engine & Cost Component Estimator"
-        subtitle="Compare multi-vendor tariffs side-by-side, identify competitive carriers, and assemble estimated fulfillment cost components for customer enquiries."
+        title="Rate Comparison"
+        subtitle="Compare carrier rates side-by-side and build an estimated cost for an enquiry."
         breadcrumbs={[
-          { label: "Sales & CRM", href: "/sales/crm" },
-          { label: "Rate Management", href: "/sales/rates" },
-          { label: "Rate Comparison" },
+          { label: "Commercial", href: "/sales/crm" },
+          { label: "Rates", href: "/sales/rates" },
+          { label: "Comparison" },
         ]}
+        actions={
+          <Link href={`/sales/quotations/builder?enquiryId=${selectedEnquiryId}`}>
+            <Button variant="primary" size="sm" icon={FileSpreadsheet}>
+              Build Quotation
+            </Button>
+          </Link>
+        }
       />
 
-      {/* Selector Toolbar */}
-      <Card className="p-4 bg-slate-900/60 border-slate-800 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-          <div>
-            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Target Customer Enquiry</label>
-            <Select
-              value={selectedEnquiryId}
-              onChange={(e) => setSelectedEnquiryId(e.target.value)}
-              options={enquiries.slice(0, 15).map((enq) => ({
-                label: `${enq.enquiryNumber} (${enq.customerName}: ${enq.origin.split(" ")[0]} → ${enq.destination.split(" ")[0]})`,
-                value: enq.id,
-              }))}
-            />
-          </div>
-
-          <div>
-            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Origin Loading Port</label>
-            <Input
-              value={selectedOrigin}
-              onChange={(e) => setSelectedOrigin(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Destination Discharge Port</label>
-            <Input
-              value={selectedDestination}
-              onChange={(e) => setSelectedDestination(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Filter Service Category</label>
-            <Select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              options={[
-                { label: "All Categories", value: "ALL" },
-                { label: "Ocean Freight", value: "Ocean Freight" },
-                { label: "Air Freight", value: "Air Freight" },
-                { label: "Road Transport", value: "Road Transport" },
-                { label: "Customs Clearance", value: "Customs Clearance" },
-                { label: "Documentation", value: "Documentation" },
-              ]}
-            />
-          </div>
+      {/* Filter Toolbar */}
+      <Card className="p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <Select
+            label="Enquiry"
+            value={selectedEnquiryId}
+            onChange={(e) => setSelectedEnquiryId(e.target.value)}
+            options={enquiries.slice(0, 15).map((enq) => ({
+              label: `${enq.enquiryNumber} — ${enq.customerName}`,
+              value: enq.id,
+            }))}
+          />
+          <Select
+            label="Service Category"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            options={[
+              { label: "All Categories", value: "ALL" },
+              { label: "Ocean Freight", value: "Ocean Freight" },
+              { label: "Air Freight", value: "Air Freight" },
+              { label: "Road Transport", value: "Road Transport" },
+              { label: "Customs Clearance", value: "Customs Clearance" },
+              { label: "Documentation", value: "Documentation" },
+            ]}
+          />
+          <Input
+            label="Filter Origin"
+            placeholder="e.g. Mumbai or Chennai"
+            value={selectedOrigin}
+            onChange={(e) => setSelectedOrigin(e.target.value)}
+          />
+          <Input
+            label="Filter Destination"
+            placeholder="e.g. Jebel Ali or Singapore"
+            value={selectedDestination}
+            onChange={(e) => setSelectedDestination(e.target.value)}
+          />
         </div>
       </Card>
 
-      {/* Main Grid: Left Comparison Table & Right Selected Basket */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Columns: Multi-Vendor Rate Comparison Table */}
+        {/* Left: Comparison Table */}
         <div className="lg:col-span-2 space-y-4">
           {lowestRate && (
-            <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>
-                  <strong>Lowest Valid Tariff:</strong> {lowestRate.vendorName} ({lowestRate.rateNumber}) offers <strong>{formatCurrency(lowestRate.rate)}</strong> / {lowestRate.unit} for {lowestRate.origin.split(" ")[0]} → {lowestRate.destination.split(" ")[0]}.
-                </span>
-              </div>
+            <div className="p-3.5 rounded-lg bg-[#F0FDF4] dark:bg-emerald-950/30 border border-[#BBF7D0] dark:border-emerald-800 text-[#15803D] dark:text-emerald-300 flex items-center gap-2.5 text-[13px]">
+              <Award className="w-4 h-4 shrink-0" />
+              <span>
+                Lowest active rate: <strong>{lowestRate.vendorName}</strong> ({lowestRate.rateNumber}) at{" "}
+                <strong>{formatCurrency(lowestRate.rate, lowestRate.currency)}</strong> {lowestRate.unit}
+              </span>
             </div>
           )}
 
-          <Card className="p-5 space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center justify-between">
-              <span>Available Vendor Rates ({matchedRates.length})</span>
-              <span className="text-xs text-slate-400 font-normal">Click component to add/remove from enquiry cost basket</span>
-            </h3>
+          <Card className="p-0 overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
+                Available Carrier Rates ({matchedRates.length})
+              </h2>
+              <span className="text-[12px] text-[#64748B]">Select components to add to cost estimate</span>
+            </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 uppercase text-[10px]">
-                    <th className="py-2">Vendor / Carrier</th>
-                    <th className="py-2">Category</th>
-                    <th className="py-2">Route</th>
-                    <th className="py-2">Rate Tariff</th>
-                    <th className="py-2">Validity</th>
-                    <th className="py-2 text-right">Action</th>
+              <table className="w-full text-left text-[13px]">
+                <thead className="bg-[#F8FAFC] dark:bg-slate-800/70 text-[#64748B] dark:text-slate-400 text-[12px] font-medium border-b border-[#E2E8F0] dark:border-slate-800">
+                  <tr>
+                    <th className="px-4 py-3">Carrier / Vendor</th>
+                    <th className="px-4 py-3">Route</th>
+                    <th className="px-4 py-3">Total Cost</th>
+                    <th className="px-4 py-3">Validity</th>
+                    <th className="px-4 py-3">Terms / Charges</th>
+                    <th className="px-4 py-3 text-right">Select</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {matchedRates.slice(0, 10).map((r) => {
-                    const isSelected = currentBasket.some((c) => c.rateId === r.id);
-                    const isLowest = lowestRate?.id === r.id;
+                <tbody className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
+                  {matchedRates.length > 0 ? (
+                    matchedRates.slice(0, 12).map((r) => {
+                      const isSelected = currentBasket.some((c) => c.rateId === r.id);
+                      const isLowest = lowestRate?.id === r.id;
 
-                    return (
-                      <tr key={r.id} className={`hover:bg-slate-900/40 transition-colors ${isLowest ? "bg-emerald-950/20" : ""}`}>
-                        <td className="py-3">
-                          <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                            <span>{r.vendorName}</span>
-                            {isLowest && (
-                              <span className="text-[9px] bg-emerald-500/20 text-emerald-400 font-bold px-1.5 py-0.2 rounded">Lowest</span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-400 font-mono">{r.carrierName || r.rateNumber}</div>
-                        </td>
-                        <td className="py-3 text-slate-300 font-medium">{r.rateType}</td>
-                        <td className="py-3 text-slate-400 font-mono text-[11px]">
-                          {r.origin.split(" ")[0]} → {r.destination.split(" ")[0]}
-                        </td>
-                        <td className="py-3">
-                          <div className="font-mono font-bold text-slate-900 dark:text-slate-100">{formatCurrency(r.rate)}</div>
-                          <div className="text-[10px] text-slate-400">{r.unit}</div>
-                        </td>
-                        <td className="py-3 font-mono text-slate-400 text-[11px]">{r.validUntil}</td>
-                        <td className="py-3 text-right">
-                          <Button
-                            variant={isSelected ? "secondary" : "outline"}
-                            size="xs"
-                            onClick={() => {
-                              toggleComponentInBasket(selectedEnquiryId, {
-                                rateId: r.id,
-                                rateNumber: r.rateNumber,
-                                category: r.rateType,
-                                vendorName: r.vendorName,
-                                carrierName: r.carrierName,
-                                amount: r.rate,
-                                currency: r.currency,
-                                unit: r.unit,
-                              });
-                              toast.success(isSelected ? "Removed cost component" : `Added ${r.rateType} component`);
-                            }}
-                          >
-                            {isSelected ? "Remove Component" : "Select Rate"}
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      return (
+                        <tr
+                          key={r.id}
+                          className={
+                            isLowest
+                              ? "bg-[#F0FDF4]/50 dark:bg-emerald-950/15"
+                              : "hover:bg-[#F8FAFC] dark:hover:bg-slate-800/40"
+                          }
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1.5 font-medium text-[#172033] dark:text-slate-100">
+                              <span>{r.vendorName}</span>
+                              {isLowest && <Badge variant="success" size="sm">Lowest</Badge>}
+                            </div>
+                            <span className="text-[12px] text-[#64748B]">{r.rateType}</span>
+                          </td>
+                          <td className="px-4 py-3 text-[#64748B] dark:text-slate-300 whitespace-nowrap">
+                            {r.origin.split(" ")[0]} → {r.destination.split(" ")[0]}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="font-mono font-semibold text-[#172033] dark:text-slate-100">
+                              {formatCurrency(r.rate, r.currency)}
+                            </div>
+                            <div className="text-[11px] text-[#64748B]">{r.unit}</div>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[12px] text-[#64748B] whitespace-nowrap">
+                            {r.validUntil}
+                          </td>
+                          <td className="px-4 py-3 text-[12px] text-[#64748B] max-w-[180px] truncate">
+                            {r.terms || "Standard terms"}
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <Button
+                              variant={isSelected ? "secondary" : "outline"}
+                              size="xs"
+                              onClick={() => {
+                                toggleComponentInBasket(selectedEnquiryId, {
+                                  rateId: r.id,
+                                  rateNumber: r.rateNumber,
+                                  category: r.rateType,
+                                  vendorName: r.vendorName,
+                                  carrierName: r.carrierName,
+                                  amount: r.rate,
+                                  currency: r.currency,
+                                  unit: r.unit,
+                                });
+                                toast.success(isSelected ? "Removed from estimate" : "Added to estimate");
+                              }}
+                            >
+                              {isSelected ? "Remove" : "Select"}
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-[#64748B]">
+                        No matching carrier rates found. Try clearing your origin or destination filters.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
           </Card>
         </div>
 
-        {/* Right 1 Column: Selected Cost Component Basket */}
-        <div className="space-y-4">
-          <Card className="p-5 space-y-5 sticky top-20">
-            <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-              <span className="text-[10px] text-sky-500 font-bold font-mono block">{currentEnquiry?.enquiryNumber}</span>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                Selected Cost Components
-              </h3>
-              <p className="text-xs text-slate-400">{currentEnquiry?.customerName}</p>
+        {/* Right: Cost Estimate Basket */}
+        <div>
+          <Card className="p-5 space-y-4 sticky top-20">
+            <div className="border-b border-[#E2E8F0] dark:border-slate-800 pb-3">
+              <span className="font-mono text-[12px] font-semibold text-[#2563EB] dark:text-blue-400">
+                {currentEnquiry?.enquiryNumber}
+              </span>
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Selected Cost Estimate
+              </h2>
+              <p className="text-[12px] text-[#64748B]">{currentEnquiry?.customerName}</p>
             </div>
 
-            {/* Total Estimated Cost Box */}
-            <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1">
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Total Internal Operational Cost</span>
-              <span className="text-2xl font-mono font-bold text-slate-900 dark:text-slate-100 block">
+            <div className="p-3.5 rounded-md bg-[#F8FAFC] dark:bg-slate-950/40 border border-[#E2E8F0] dark:border-slate-800">
+              <span className="text-[12px] text-[#64748B] block">Estimated Internal Cost</span>
+              <span className="text-2xl font-mono font-semibold text-[#172033] dark:text-slate-100 block mt-0.5">
                 {formatCurrency(totalEstimatedCost)}
               </span>
-              <span className="text-[11px] text-slate-400 block">Sum of {currentBasket.length} cost elements</span>
+              <span className="text-[12px] text-[#64748B]">
+                {currentBasket.length} selected component{currentBasket.length === 1 ? "" : "s"}
+              </span>
             </div>
 
-            {/* Component List */}
-            <div className="space-y-2 text-xs">
+            <div className="space-y-2 text-[13px]">
               {currentBasket.length > 0 ? (
                 currentBasket.map((comp) => (
-                  <div key={comp.rateId} className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                    <div>
-                      <span className="font-bold text-slate-900 dark:text-slate-100 block">{comp.category}</span>
-                      <span className="text-slate-400 text-[11px]">{comp.vendorName}</span>
+                  <div
+                    key={comp.rateId}
+                    className="p-2.5 rounded-md border border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-medium text-[#172033] dark:text-slate-100 block truncate">
+                        {comp.category}
+                      </span>
+                      <span className="text-[12px] text-[#64748B] block truncate">{comp.vendorName}</span>
                     </div>
-                    <div className="text-right">
-                      <span className="font-mono font-bold text-slate-900 dark:text-slate-100 block">{formatCurrency(comp.amount)}</span>
+                    <div className="text-right shrink-0">
+                      <span className="font-mono font-semibold text-[#172033] dark:text-slate-100 block">
+                        {formatCurrency(comp.amount)}
+                      </span>
                       <button
+                        type="button"
                         onClick={() => toggleComponentInBasket(selectedEnquiryId, comp)}
-                        className="text-[10px] text-rose-400 hover:underline"
+                        className="text-[11px] text-[#B91C1C] hover:underline cursor-pointer"
                       >
                         Remove
                       </button>
@@ -243,31 +260,27 @@ export default function RateComparisonEnginePage() {
                   </div>
                 ))
               ) : (
-                <div className="p-4 text-center text-slate-400 italic text-xs border border-dashed border-slate-800 rounded">
-                  No rate components added to basket yet. Select rates from the left comparison table.
-                </div>
+                <p className="text-[12px] text-[#64748B] text-center py-4 border border-dashed border-[#E2E8F0] dark:border-slate-800 rounded-md">
+                  Select rates from the table to estimate total cost.
+                </p>
               )}
             </div>
 
-            {/* Phase 5 Quotation Notice */}
-            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs flex items-start gap-2">
-              <Lock className="w-4 h-4 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold">Ready for Phase 5 Quotation Module</p>
-                <p className="text-[11px] text-amber-300/80 mt-0.5">
-                  Internal estimated cost ({formatCurrency(totalEstimatedCost)}) will be passed to Quotation Management to apply commercial margins.
-                </p>
-              </div>
+            <div className="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-slate-800">
+              <Link href={`/sales/quotations/builder?enquiryId=${selectedEnquiryId}`} className="block">
+                <Button variant="primary" size="sm" className="w-full" icon={FileSpreadsheet}>
+                  Proceed to Quotation Builder
+                </Button>
+              </Link>
+              <Link href={`/sales/enquiries/${selectedEnquiryId}`} className="block">
+                <Button variant="outline" size="sm" className="w-full" icon={ExternalLink}>
+                  Back to Enquiry
+                </Button>
+              </Link>
             </div>
-
-            <Link href={`/sales/enquiries/${selectedEnquiryId}`} className="block">
-              <Button variant="outline" size="sm" className="w-full" icon={ExternalLink}>
-                View Back in Enquiry Details
-              </Button>
-            </Link>
           </Card>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

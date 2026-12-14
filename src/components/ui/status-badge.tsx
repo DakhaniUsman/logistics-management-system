@@ -6,11 +6,9 @@ import {
   CheckCircle2,
   AlertTriangle,
   Ship,
-  FileCheck,
   XCircle,
   AlertCircle,
   FileText,
-  DollarSign,
 } from "lucide-react";
 
 interface StatusBadgeProps {
@@ -20,74 +18,126 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, className, showIcon = true }: StatusBadgeProps) {
-  let badgeStyle = "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700";
-  let IconComponent = Clock;
+  let badgeStyle =
+    "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0] dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+  let IconComponent = FileText;
 
   switch (status) {
-    case "In Transit":
-    case "Active":
-    case "Picked Up":
-    case "Departed":
-    case "Out for Delivery":
-      badgeStyle = "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400 border-blue-200 dark:border-blue-800";
-      IconComponent = Ship;
-      break;
+    // Success states (#15803D on #F0FDF4)
     case "Delivered":
     case "Completed":
     case "Paid":
     case "Verified":
-    case "Loaded":
+    case "Cleared":
+    case "Customs Cleared":
     case "Released":
     case "Arrived":
-      badgeStyle = "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800";
-      IconComponent = CheckCircle2;
-      break;
-    case "Customs Cleared":
     case "Approved":
     case "Confirmed":
-    case "Booked":
-    case "At Origin":
-    case "Gate In":
-    case "At Destination":
-      badgeStyle = "bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400 border-teal-200 dark:border-teal-800";
-      IconComponent = FileCheck;
+    case "Won":
+    case "Accepted":
+    case "Active":
+    case "Dispatched":
+    case "Picked":
+    case "Ready for Dispatch":
+    case "Put Away":
+      badgeStyle =
+        "bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800";
+      IconComponent = CheckCircle2;
       break;
+
+    // Information / In-Flight states (#1D4ED8 on #EFF6FF)
+    case "In Transit":
+    case "Picked Up":
+    case "Departed":
+    case "Out for Delivery":
+    case "Booked":
     case "Scheduled":
     case "Cargo Ready":
-      badgeStyle = "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-400 border-cyan-200 dark:border-cyan-800";
-      IconComponent = Clock;
+    case "At Origin":
+    case "Gate In":
+    case "Loaded":
+    case "At Destination":
+    case "Contacted":
+    case "Qualified":
+    case "Sent":
+    case "Viewed":
+    case "Filed":
+    case "Submitted":
+    case "Assigned":
+    case "In Progress":
+    case "Upcoming":
+      badgeStyle =
+        "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800";
+      IconComponent = Ship;
       break;
+
+    // Warning / Pending Review states (#B45309 on #FFFBEB)
+    case "Pending":
+    case "Booking Pending":
+    case "Pending Confirmation":
+    case "Pending Assignment":
+    case "Pending Verification":
+    case "Pending Approval":
+    case "POD Pending":
+    case "Under Review":
+    case "Under Assessment":
+    case "Under Verification":
+    case "Examination Required":
+    case "Query Raised":
+    case "Needs Review":
+    case "Not Reviewed":
+    case "Partially Paid":
+    case "Proposal":
+    case "Negotiation":
+    case "Amendment Requested":
+    case "Amended":
+    case "Requested":
+    case "Empty":
+    case "Empty Return Pending":
+    case "Expiring Soon":
+    case "On Hold":
+    case "Discrepancy":
+    case "Inspection Required":
+      badgeStyle =
+        "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A] dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800";
+      IconComponent = AlertCircle;
+      break;
+
+    // Error / Alert states (#B91C1C on #FEF2F2)
     case "Delayed":
     case "Overdue":
     case "Missing":
     case "Customs Hold":
     case "Damaged":
+    case "Critical Damage":
     case "Lost":
-      badgeStyle = "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-800";
+    case "Failed":
+    case "Rejected":
+    case "Expired":
+    case "Broken":
+      badgeStyle =
+        "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800";
       IconComponent = AlertTriangle;
       break;
-    case "Pending":
-    case "Booking Pending":
-    case "Under Review":
-    case "Needs Review":
-    case "Partially Paid":
-    case "Empty":
-    case "Empty Return Pending":
-      badgeStyle = "bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200 dark:border-amber-800";
-      IconComponent = AlertCircle;
-      break;
+
+    // Neutral / Draft / Inactive states
     case "Draft":
     case "Available":
-    case "Assigned":
     case "Returned":
-      badgeStyle = "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700";
-      IconComponent = FileText;
+    case "New":
+    case "Archived":
+      badgeStyle =
+        "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0] dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
+      IconComponent = Clock;
       break;
+
     case "Cancelled":
-    case "Rejected":
-      badgeStyle = "bg-slate-100 text-slate-500 line-through dark:bg-slate-900 dark:text-slate-500 border-slate-200 dark:border-slate-800";
+      badgeStyle =
+        "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0] line-through dark:bg-slate-900 dark:text-slate-400 dark:border-slate-800";
       IconComponent = XCircle;
       break;
+
     default:
       break;
   }
@@ -95,7 +145,7 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold rounded-full border transition-colors",
+        "inline-flex items-center gap-1 px-2 py-0.5 text-[12px] font-medium rounded-full border whitespace-nowrap",
         badgeStyle,
         className
       )}

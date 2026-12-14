@@ -32,10 +32,10 @@ export function Tooltip({
   };
 
   const positionClasses = {
-    top: "bottom-full left-1/2 -translate-x-1/2 mb-2",
-    bottom: "top-full left-1/2 -translate-x-1/2 mt-2",
-    left: "right-full top-1/2 -translate-y-1/2 mr-2",
-    right: "left-full top-1/2 -translate-y-1/2 ml-2",
+    top: "bottom-full left-1/2 -translate-x-1/2 mb-1.5",
+    bottom: "top-full left-1/2 -translate-x-1/2 mt-1.5",
+    left: "right-full top-1/2 -translate-y-1/2 mr-1.5",
+    right: "left-full top-1/2 -translate-y-1/2 ml-1.5",
   };
 
   return (
@@ -52,7 +52,7 @@ export function Tooltip({
         <div
           role="tooltip"
           className={cn(
-            "absolute z-50 px-2.5 py-1 text-[11px] font-medium text-white bg-slate-900 border border-slate-700 rounded shadow-lg whitespace-nowrap pointer-events-none animate-in fade-in duration-100",
+            "absolute z-50 px-2.5 py-1 text-[12px] font-medium text-white dark:text-slate-100 bg-[#172033] dark:bg-slate-800 border border-[#172033] dark:border-slate-600 rounded shadow-md whitespace-nowrap pointer-events-none",
             positionClasses[position],
             className
           )}

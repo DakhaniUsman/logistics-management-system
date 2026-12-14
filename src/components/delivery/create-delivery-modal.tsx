@@ -123,17 +123,14 @@ export function CreateDeliveryModal({ isOpen, onClose, delivery }: CreateDeliver
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title={delivery ? `Edit Delivery: ${delivery.deliveryNumber}` : "Create Customer Delivery Order"}
+      title={delivery ? `Edit Delivery: ${delivery.deliveryNumber}` : "Schedule Delivery Order"}
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-xs pt-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Dispatch Link */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-[13px] pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="sm:col-span-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Select Confirmed Warehouse Dispatch *
-            </label>
             <Select
+              label="Warehouse Dispatch Reference"
               value={watch("dispatchId") || ""}
               onChange={(e) => setValue("dispatchId", e.target.value)}
               options={[
@@ -146,117 +143,76 @@ export function CreateDeliveryModal({ isOpen, onClose, delivery }: CreateDeliver
             />
           </div>
 
-          {/* Job ID */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Operational Job *
-            </label>
-            <Select
-              value={watch("jobId") || ""}
-              onChange={(e) => setValue("jobId", e.target.value)}
-              options={[
-                { label: "Select Operational Job", value: "" },
-                ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
-              ]}
-            />
-            {errors.jobId && <span className="text-rose-400 text-[10px]">{errors.jobId.message}</span>}
-          </div>
+          <Select
+            label="Operational Job *"
+            value={watch("jobId") || ""}
+            onChange={(e) => setValue("jobId", e.target.value)}
+            error={errors.jobId?.message}
+            options={[
+              { label: "Select Operational Job", value: "" },
+              ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
+            ]}
+          />
 
-          {/* Transport Trip */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Assigned Transport Trip & Carrier Truck
-            </label>
-            <Select
-              value={watch("transportTripId") || ""}
-              onChange={(e) => setValue("transportTripId", e.target.value)}
-              options={[
-                { label: "MH 04 AB 1234 (Rahul Shaikh)", value: "TRIP-2026-00125" },
-                ...trips.map((t) => ({ label: `${t.tripNumber} - Vehicle ${t.vehicleNumber} (${t.driverName})`, value: t.id })),
-              ]}
-            />
-          </div>
+          <Select
+            label="Transport Trip & Vehicle"
+            value={watch("transportTripId") || ""}
+            onChange={(e) => setValue("transportTripId", e.target.value)}
+            options={[
+              { label: "MH 04 AB 1234 (Rahul Shaikh)", value: "TRIP-2026-00125" },
+              ...trips.map((t) => ({ label: `${t.tripNumber} - ${t.vehicleNumber} (${t.driverName})`, value: t.id })),
+            ]}
+          />
 
-          {/* Scheduled Date */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Scheduled Delivery Date *
-            </label>
-            <Input type="date" {...register("scheduledDate")} />
-          </div>
+          <Input type="date" label="Scheduled Delivery Date *" {...register("scheduledDate")} />
 
-          {/* Time Window */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Delivery Time Window *
-            </label>
-            <Select
-              value={watch("scheduledTimeWindow")}
-              onChange={(e) => setValue("scheduledTimeWindow", e.target.value)}
-              options={[
-                { label: "Morning (10:00 AM - 12:00 PM)", value: "Morning (10:00 AM - 12:00 PM)" },
-                { label: "Afternoon (01:00 PM - 04:00 PM)", value: "Afternoon (01:00 PM - 04:00 PM)" },
-                { label: "Evening (05:00 PM - 08:00 PM)", value: "Evening (05:00 PM - 08:00 PM)" },
-              ]}
-            />
-          </div>
+          <Select
+            label="Delivery Time Window *"
+            value={watch("scheduledTimeWindow")}
+            onChange={(e) => setValue("scheduledTimeWindow", e.target.value)}
+            options={[
+              { label: "Morning (10:00 AM - 12:00 PM)", value: "Morning (10:00 AM - 12:00 PM)" },
+              { label: "Afternoon (01:00 PM - 04:00 PM)", value: "Afternoon (01:00 PM - 04:00 PM)" },
+              { label: "Evening (05:00 PM - 08:00 PM)", value: "Evening (05:00 PM - 08:00 PM)" },
+            ]}
+          />
 
-          {/* Recipient Contact */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Recipient Contact Person *
-            </label>
-            <Input {...register("deliveryContactPerson")} placeholder="Ahmed Khan" />
-          </div>
+          <Input label="Recipient Contact Person *" {...register("deliveryContactPerson")} placeholder="Ahmed Khan" />
+          <Input label="Recipient Contact Phone *" {...register("deliveryContactPhone")} placeholder="+91 98211 44556" />
 
-          {/* Recipient Phone */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Recipient Contact Phone *
-            </label>
-            <Input {...register("deliveryContactPhone")} placeholder="+91 98211 44556" />
-          </div>
-
-          {/* Address */}
           <div className="sm:col-span-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Destination Delivery Address *
-            </label>
-            <Input {...register("deliveryAddress")} placeholder="Plot 42, MIDC Industrial Zone Phase 2" />
-          </div>
-
-          {/* Priority */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Delivery Priority *
-            </label>
-            <Select
-              value={watch("priority")}
-              onChange={(e) => setValue("priority", e.target.value)}
-              options={[
-                { label: "Normal", value: "Normal" },
-                { label: "High", value: "High" },
-                { label: "Urgent", value: "Urgent" },
-                { label: "Critical", value: "Critical" },
-              ]}
+            <Input
+              label="Destination Delivery Address *"
+              {...register("deliveryAddress")}
+              placeholder="Plot 42, MIDC Industrial Zone Phase 2"
             />
           </div>
+
+          <Select
+            label="Priority *"
+            value={watch("priority")}
+            onChange={(e) => setValue("priority", e.target.value)}
+            options={[
+              { label: "Normal", value: "Normal" },
+              { label: "High", value: "High" },
+              { label: "Urgent", value: "Urgent" },
+              { label: "Critical", value: "Critical" },
+            ]}
+          />
         </div>
 
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Special Delivery Instructions
-          </label>
-          <Input {...register("deliveryInstructions")} placeholder="e.g. Call recipient 30 minutes prior to arrival. Gate #4 entry." />
-        </div>
+        <Input
+          label="Special Delivery Instructions"
+          {...register("deliveryInstructions")}
+          placeholder="Call recipient 30 minutes prior to arrival..."
+        />
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
-
           <Button variant="primary" size="sm" type="submit" isLoading={isSubmitting} icon={Truck}>
-            Schedule Delivery Order
+            {delivery ? "Update Delivery" : "Schedule Delivery"}
           </Button>
         </div>
       </form>

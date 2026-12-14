@@ -40,39 +40,47 @@ export function Dialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
         className={cn(
-          "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl w-full overflow-hidden flex flex-col max-h-[90vh]",
+          "bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-lg shadow-xl w-full overflow-hidden flex flex-col max-h-[90vh]",
           widthClasses[maxWidth]
         )}
       >
-        {/* Header */}
         {(title || description) && (
-          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <div>
+          <div className="px-5 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-start justify-between gap-4">
+            <div className="min-w-0">
               {title && (
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
                   {title}
                 </h3>
               )}
               {description && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400 mt-0.5">
                   {description}
                 </p>
               )}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+              aria-label="Close dialog"
+              className="p-1 rounded-md text-[#94A3B8] hover:text-[#172033] dark:hover:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {/* Content Body */}
-        <div className="p-5 overflow-y-auto flex-1">{children}</div>
+        <div className="p-5 overflow-y-auto flex-1 text-[#172033] dark:text-slate-100">{children}</div>
       </div>
     </div>
   );
