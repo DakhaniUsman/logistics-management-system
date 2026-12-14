@@ -5,8 +5,11 @@ import { AppShell } from "@/components/layout/app-shell";
 
 export const metadata: Metadata = {
   title: "FLOQ — Enterprise Logistics Management System",
-  description: "Next-generation Logistics Operating System prototype for end-to-end freight, jobs, shipments, customs, and financial intelligence.",
+  description:
+    "Centralized logistics ERP for end-to-end CRM, freight rates, quotations, operational jobs, shipments, customs, warehouse, and proof of delivery.",
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('floq-theme');if(t==='dark'){document.documentElement.classList.add('dark');}else if(t==='light'){document.documentElement.classList.remove('dark');}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -14,8 +17,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark h-full" suppressHydrationWarning>
-      <body className="h-full bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 antialiased selection:bg-sky-500 selection:text-white" suppressHydrationWarning>
+    <html lang="en" className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body
+        className="h-full bg-[#F8FAFC] dark:bg-[#0F172A] text-[#172033] dark:text-[#F8FAFC] antialiased selection:bg-[#2563EB] selection:text-white"
+        suppressHydrationWarning
+      >
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>

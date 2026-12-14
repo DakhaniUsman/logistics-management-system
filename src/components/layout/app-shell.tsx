@@ -15,46 +15,53 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
-  const { isSidebarCollapsed, isDarkMode } = useAppStore();
+  const { isSidebarCollapsed, isDarkMode, setDarkMode } = useAppStore();
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
+    try {
+      const saved = window.localStorage.getItem("floq-theme");
+      if (saved === "dark" && !isDarkMode) {
+        setDarkMode(true);
+      } else if (saved === "light" && isDarkMode) {
+        setDarkMode(false);
+      } else {
+        document.documentElement.classList.toggle("dark", isDarkMode);
+      }
+    } catch {
+      document.documentElement.classList.toggle("dark", isDarkMode);
     }
+  }, [setDarkMode]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDarkMode);
   }, [isDarkMode]);
+
+  const toastTheme = isDarkMode ? "dark" : "light";
 
   if (pathname === "/login") {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white">
-        <Toaster position="top-right" richColors />
+      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] text-[#172033] dark:text-[#F8FAFC] flex flex-col">
+        <Toaster position="top-right" richColors theme={toastTheme} />
         {children}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-white">
-      {/* Toast Notifications */}
-      <Toaster position="top-right" richColors />
-
-      {/* Global Search Dialog Modal */}
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] text-[#172033] dark:text-[#F8FAFC] flex flex-col">
+      <Toaster position="top-right" richColors theme={toastTheme} />
       <GlobalSearchDialog />
-
-      {/* Main Navigation Sidebar */}
       <Sidebar />
 
-      {/* Content Area offset dynamically by Sidebar width on desktop */}
       <div
         className={cn(
-          "flex-1 flex flex-col min-w-0 transition-all duration-300",
-          isSidebarCollapsed ? "lg:pl-20" : "lg:pl-64"
+          "flex-1 flex flex-col min-w-0 transition-[padding] duration-200",
+          isSidebarCollapsed ? "lg:pl-[72px]" : "lg:pl-60"
         )}
       >
         <Topbar />
 
-        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 py-5 sm:px-6 lg:px-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

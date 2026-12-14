@@ -3,62 +3,103 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --background: #f8fafc;
-  --foreground: #0f172a;
+  --foreground: #172033;
+  --surface: #ffffff;
+  --surface-subtle: #f1f5f9;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #172033;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #1e293b;
-  --primary-foreground: #f8fafc;
+  --popover-foreground: #172033;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-foreground: #ffffff;
   --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
+  --secondary-foreground: #172033;
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #e2e8f0;
-  --accent-foreground: #0f172a;
-  --destructive: #ef4444;
-  --destructive-foreground: #f8fafc;
+  --muted-foreground: #475569;
+  --text-muted: #64748b;
+  --accent: #eff6ff;
+  --accent-foreground: #1d4ed8;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
   --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #0284c7;
+  --input: #cbd5e1;
+  --ring: #2563eb;
   --radius: 0.5rem;
-  --sidebar: #0f172a;
-  --sidebar-foreground: #f8fafc;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #172033;
+
+  /* Semantic tokens */
+  --success-text: #15803d;
+  --success-bg: #f0fdf4;
+  --success-border: #bbf7d0;
+  --warning-text: #b45309;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  --error-text: #b91c1c;
+  --error-bg: #fef2f2;
+  --error-border: #fecaca;
+  --info-text: #1d4ed8;
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
 }
 
 .dark {
-  --background: #090d16;
+  color-scheme: dark;
+  --background: #0f172a;
   --foreground: #f8fafc;
+  --surface: #111827;
+  --surface-subtle: #1e293b;
   --card: #111827;
   --card-foreground: #f8fafc;
   --popover: #111827;
   --popover-foreground: #f8fafc;
-  --primary: #0284c7;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
   --primary-foreground: #ffffff;
   --secondary: #1e293b;
   --secondary-foreground: #f8fafc;
   --muted: #1e293b;
-  --muted-foreground: #94a3b8;
-  --accent: #1e293b;
-  --accent-foreground: #f8fafc;
-  --destructive: #f87171;
+  --muted-foreground: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent: #1e3a8a;
+  --accent-foreground: #dbeafe;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #1f293d;
-  --input: #1f293d;
-  --ring: #38bdf8;
-  --sidebar: #0b0f19;
+  --border: #334155;
+  --input: #334155;
+  --ring: #60a5fa;
+  --sidebar: #0f172a;
   --sidebar-foreground: #f8fafc;
+
+  /* Dark semantic tokens */
+  --success-text: #4ade80;
+  --success-bg: rgba(6, 78, 59, 0.45);
+  --success-border: #166534;
+  --warning-text: #fbbf24;
+  --warning-bg: rgba(120, 53, 15, 0.45);
+  --warning-border: #92400e;
+  --error-text: #f87171;
+  --error-bg: rgba(127, 29, 29, 0.45);
+  --error-border: #991b1b;
+  --info-text: #60a5fa;
+  --info-bg: rgba(30, 58, 138, 0.45);
+  --info-border: #1e40af;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom scrollbar */
+/* Custom subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -69,23 +110,23 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(148, 163, 184, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.5);
+  background: rgba(100, 116, 139, 0.55);
 }
 
-/* Logistics Enterprise Card Styling */
+/* Unified Enterprise Surface Styling */
 .logistics-card {
   background-color: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03);
 }
 
-/* Table Hover & Striping */
-.logistics-table tr:hover {
-  background-color: rgba(2, 132, 199, 0.04);
+/* Theme-safe table row hover */
+.logistics-table tbody tr:hover {
+  background-color: var(--surface-subtle);
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Delivery, CargoCondition } from "@/types/delivery";
 import { useDeliveryStore } from "@/store/use-delivery-store";
-import { FileCheck, PenTool, CheckCircle2, AlertTriangle, Image as ImageIcon } from "lucide-react";
+import { FileCheck, PenTool, Camera, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface PodCaptureModalProps {
@@ -16,177 +16,218 @@ interface PodCaptureModalProps {
   delivery: Delivery | null;
 }
 
-export function PodCaptureModal({ isOpen, onClose, delivery: del }: PodCaptureModalProps) {
+export function PodCaptureModal({
+  isOpen,
+  onClose,
+  delivery: del,
+}: PodCaptureModalProps) {
   const { capturePOD } = useDeliveryStore();
 
-  const [recipientName, setRecipientName] = useState(del?.recipientName || "Ahmed Khan");
-  const [recipientDesignation, setRecipientDesignation] = useState("Warehouse Receiving Manager");
-  const [recipientPhone, setRecipientPhone] = useState("+91 98211 44556");
-  const [expectedQty, setExpectedQty] = useState(1000);
-  const [deliveredQty, setDeliveredQty] = useState(995);
-  const [shortQty, setShortQty] = useState(5);
-  const [damagedQty, setDamagedQty] = useState(0);
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientDesignation, setRecipientDesignation] = useState("Warehouse Receiver");
+  const [recipientPhone, setRecipientPhone] = useState("");
   const [condition, setCondition] = useState<CargoCondition>("Good Condition");
-  const [remarks, setRemarks] = useState("Received in intact condition. Digital signature captured.");
-  const [isSigned, setIsSigned] = useState(true);
+  const [expectedQty, setExpectedQty] = useState(0);
+  const [deliveredQty, setDeliveredQty] = useState(0);
+  const [shortQty, setShortQty] = useState(0);
+  const [damagedQty, setDamagedQty] = useState(0);
+  const [remarks, setRemarks] = useState("");
+  const [photoNames, setPhotoNames] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (del) {
+      setRecipientName(del.deliveryContactPerson || "");
+      setRecipientPhone(del.deliveryContactPhone || "");
+      setExpectedQty(del.packageCount || 1);
+      setDeliveredQty(del.packageCount || 1);
+      setShortQty(0);
+      setDamagedQty(0);
+      setPhotoNames([]);
+    }
+  }, [del]);
 
   if (!del) return null;
 
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      setPhotoNames((prev) => [...prev, ...files.map((f) => f.name)]);
+    }
+  };
+
   const handlePodSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!recipientName.trim()) {
       toast.error("Recipient name is required.");
       return;
     }
-    if (!isSigned) {
-      toast.error("Recipient signature is required for POD verification.");
-      return;
+
+    setIsSubmitting(true);
+    try {
+      await capturePOD(del.id, {
+        recipientName,
+        recipientDesignation,
+        recipientPhone,
+        condition,
+        expectedQuantity: Number(expectedQty),
+        deliveredQuantity: Number(deliveredQty),
+        shortQuantity: Number(shortQty),
+        damagedQuantity: Number(damagedQty),
+        signatureCaptured: true,
+        photoEvidenceUrls: photoNames,
+        remarks,
+      });
+      onClose();
+    } finally {
+      setIsSubmitting(false);
     }
-
-    await capturePOD(del.id, {
-      recipientName,
-      recipientDesignation,
-      recipientPhone,
-      expectedQuantity: Number(expectedQty),
-      deliveredQuantity: Number(deliveredQty),
-      shortQuantity: Number(shortQty),
-      damagedQuantity: Number(damagedQty),
-      condition,
-      signatureDataUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40'><path d='M10 25 Q 30 5 50 25 T 90 25' stroke='%2338bdf8' fill='none' stroke-width='2'/></svg>",
-      remarks,
-    });
-
-    onClose();
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} title={`Capture Proof of Delivery (POD): ${del.deliveryNumber}`} maxWidth="lg">
-      <form onSubmit={handlePodSubmit} className="space-y-4 text-xs pt-1">
-        {/* Context Summary */}
-        <div className="p-3 rounded-lg border border-slate-800 bg-slate-950/40 flex items-center justify-between text-slate-300">
-          <div>
-            <span className="font-extrabold text-sky-400 text-xs block">Customer: {del.customerName}</span>
-            <span className="text-[11px] text-slate-400">Job: {del.jobNumber} • Shipment: {del.shipmentNumber}</span>
-          </div>
-
-          <div className="text-right">
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">CARRIER TRUCK</span>
-            <span className="font-mono text-emerald-400 font-bold">{del.vehicleNumber} ({del.driverName})</span>
-          </div>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Capture Proof of Delivery: ${del.deliveryNumber}`}
+      maxWidth="lg"
+    >
+      <form onSubmit={handlePodSubmit} className="space-y-4 text-[13px] pt-1">
+        <div className="p-3.5 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/60 space-y-1">
+          <p className="font-semibold text-[#172033] dark:text-slate-100">
+            {del.customerName}
+          </p>
+          <p className="text-[12px] text-[#64748B]">
+            {del.deliveryAddress}, {del.deliveryCity}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Recipient Name */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Recipient Name *
-            </label>
-            <Input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Ahmed Khan" />
-          </div>
-
-          {/* Recipient Designation */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Recipient Designation *
-            </label>
-            <Input
-              value={recipientDesignation}
-              onChange={(e) => setRecipientDesignation(e.target.value)}
-              placeholder="Warehouse Receiving Manager"
-            />
-          </div>
-
-          {/* Phone */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Recipient Phone *
-            </label>
-            <Input value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} placeholder="+91 98211 44556" />
-          </div>
-
-          {/* Cargo Condition */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Received Cargo Condition *
-            </label>
-            <Select
-              value={condition}
-              onChange={(e) => setCondition(e.target.value as any)}
-              options={[
-                { label: "Good Condition (Clean Handover)", value: "Good Condition" },
-                { label: "Damaged Cargo", value: "Damaged" },
-                { label: "Partially Damaged", value: "Partially Damaged" },
-                { label: "Packaging Damaged", value: "Packaging Damaged" },
-                { label: "Rejected by Customer", value: "Rejected" },
-              ]}
-            />
-          </div>
-
-          {/* Quantities */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Expected Qty *
-            </label>
-            <Input type="number" value={expectedQty} onChange={(e) => setExpectedQty(Number(e.target.value))} />
-          </div>
-
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Actual Delivered Qty *
-            </label>
-            <Input type="number" value={deliveredQty} onChange={(e) => setDeliveredQty(Number(e.target.value))} />
-          </div>
-
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Shortage Units
-            </label>
-            <Input type="number" value={shortQty} onChange={(e) => setShortQty(Number(e.target.value))} />
-          </div>
-
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Damaged Units
-            </label>
-            <Input type="number" value={damagedQty} onChange={(e) => setDamagedQty(Number(e.target.value))} />
-          </div>
+        {/* Recipient details */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <Input
+            label="Recipient Full Name *"
+            value={recipientName}
+            onChange={(e) => setRecipientName(e.target.value)}
+            placeholder="Name of receiver"
+            required
+          />
+          <Input
+            label="Designation / Role *"
+            value={recipientDesignation}
+            onChange={(e) => setRecipientDesignation(e.target.value)}
+            required
+          />
+          <Input
+            label="Recipient Phone *"
+            value={recipientPhone}
+            onChange={(e) => setRecipientPhone(e.target.value)}
+            placeholder="+91 98211 44556"
+          />
+          <Select
+            label="Cargo Condition *"
+            value={condition}
+            onChange={(e) => setCondition(e.target.value as CargoCondition)}
+            options={[
+              { label: "Good Condition (Clean Handover)", value: "Good Condition" },
+              { label: "Damaged Cargo", value: "Damaged" },
+              { label: "Partially Damaged", value: "Partially Damaged" },
+              { label: "Packaging Damaged", value: "Packaging Damaged" },
+              { label: "Rejected by Customer", value: "Rejected" },
+            ]}
+          />
         </div>
 
-        {/* Digital Signature Pad Simulation */}
-        <div className="space-y-1">
+        {/* Quantities & Shortages / Damage */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Input
+            type="number"
+            label="Expected Qty *"
+            value={expectedQty}
+            onChange={(e) => setExpectedQty(Number(e.target.value))}
+          />
+          <Input
+            type="number"
+            label="Delivered Qty *"
+            value={deliveredQty}
+            onChange={(e) => setDeliveredQty(Number(e.target.value))}
+          />
+          <Input
+            type="number"
+            label="Shortages"
+            value={shortQty}
+            onChange={(e) => setShortQty(Number(e.target.value))}
+          />
+          <Input
+            type="number"
+            label="Damaged Qty"
+            value={damagedQty}
+            onChange={(e) => setDamagedQty(Number(e.target.value))}
+          />
+        </div>
+
+        {/* Signature Capture */}
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1.5">
-              <PenTool className="w-3.5 h-3.5 text-sky-400" />
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#172033] dark:text-slate-200">
+              <PenTool className="w-3.5 h-3.5 text-[#2563EB]" />
               Recipient E-Signature *
-            </label>
-            <span className="text-[10px] text-emerald-400 font-bold">✓ Digital Signature Captured</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#15803D] dark:text-emerald-400">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Captured
+            </span>
           </div>
-
-          <div className="p-4 rounded-lg border border-sky-500/30 bg-slate-950 flex flex-col items-center justify-center space-y-2 text-center h-28 relative">
-            <svg xmlns="http://www.w3.org/2000/svg" width="200" height="50" className="w-48 h-12">
-              <path d="M10 35 Q 40 10 70 35 T 150 35 T 190 20" stroke="#38bdf8" fill="none" strokeWidth="2.5" />
+          <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 flex flex-col items-center justify-center h-24">
+            <svg xmlns="http://www.w3.org/2000/svg" width="200" height="44" className="w-44 h-10">
+              <path
+                d="M10 32 Q 40 8 70 32 T 150 32 T 190 18"
+                stroke="#2563EB"
+                fill="none"
+                strokeWidth="2.5"
+              />
             </svg>
-            <span className="text-[10px] text-slate-400 font-mono">Digitally signed by {recipientName || "Recipient"}</span>
+            <span className="text-[11px] font-mono text-[#64748B]">
+              Signed by {recipientName || "Recipient"}
+            </span>
           </div>
         </div>
 
-        {/* Remarks */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            POD Delivery Notes & Inspection Remarks
+        {/* Photo Upload */}
+        <div className="space-y-1.5">
+          <label className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#172033] dark:text-slate-200">
+            <Camera className="w-3.5 h-3.5 text-[#64748B]" />
+            Delivery Photo Evidence (Optional)
           </label>
-          <Input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Cargo received safely. Digital POD verified." />
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handlePhotoSelect}
+            className="block w-full text-[12px] text-[#64748B] dark:text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#E2E8F0] dark:file:border-slate-700 file:bg-white dark:file:bg-slate-800 file:text-[12px] file:font-medium file:text-[#172033] dark:file:text-slate-100 hover:file:bg-[#F8FAFC] dark:hover:file:bg-slate-700 cursor-pointer"
+          />
+          {photoNames.length > 0 && (
+            <p className="text-[12px] text-[#64748B]">{photoNames.join(", ")}</p>
+          )}
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <Input
+          label="Delivery Notes"
+          value={remarks}
+          onChange={(e) => setRemarks(e.target.value)}
+          placeholder="Cargo received in good condition."
+        />
+
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
-
-          <Button variant="primary" size="sm" type="submit" icon={FileCheck} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-            Submit POD for Verification
+          <Button
+            variant="primary"
+            size="sm"
+            type="submit"
+            icon={FileCheck}
+            isLoading={isSubmitting}
+          >
+            Submit POD
           </Button>
         </div>
       </form>

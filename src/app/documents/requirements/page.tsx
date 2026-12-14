@@ -1,134 +1,215 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { DataTable } from "@/components/ui/data-table";
-import { FileCheck, CheckCircle2, Clock, AlertTriangle, Upload, Plus, Briefcase, ExternalLink } from "lucide-react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { useDocumentStore } from "@/store/use-document-store";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { MetricCard } from "@/components/ui/metric-card";
+import { DataTable } from "@/components/ui/data-table";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TableColumn } from "@/types/common";
 import { DocumentRequirement } from "@/types/document";
+import { useDocumentStore } from "@/store/use-document-store";
 import { DocumentUploadModal } from "@/components/documents/document-upload-modal";
+import {
+  FileCheck,
+  CheckCircle2,
+  AlertTriangle,
+  Upload,
+  Plus,
+  ArrowLeft,
+} from "lucide-react";
 
 export default function DocumentRequirementsPage() {
-  const { requirements, fetchDocuments, openUploadModal, isUploadModalOpen, closeUploadModal } = useDocumentStore();
-  const [selectedReq, setSelectedReq] = useState<DocumentRequirement | null>(null);
+  const { requirements, isUploadModalOpen, openUploadModal, closeUploadModal } =
+    useDocumentStore();
 
-  useEffect(() => {
-    fetchDocuments();
-  }, [fetchDocuments]);
+  const [selectedJobId, setSelectedJobId] = useState<string | undefined>(undefined);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
-  const columns = [
-    {
-      key: "jobNumber",
-      header: "Operational Job",
-      accessor: (req: DocumentRequirement) => (
-        <div>
-          <Link
-            href={`/operations/jobs/${req.jobId || req.jobNumber}`}
-            className="font-extrabold text-sky-400 hover:underline text-xs flex items-center gap-1"
-          >
-            <span>{req.jobNumber || "JOB-2026-00001"}</span>
-            <ExternalLink className="w-3 h-3 text-slate-400" />
-          </Link>
-          <span className="text-[11px] text-slate-400 block">{req.customerName || "ABC Electronics Ltd"}</span>
-        </div>
-      ),
-    },
+  const missingCount = requirements.filter((r) => r.status === "Missing").length;
+  const verifiedCount = requirements.filter((r) => r.status === "Verified").length;
+
+  const filteredReqs = useMemo(() => {
+    return requirements.filter((req) => {
+      if (statusFilter !== "ALL" && req.status !== statusFilter) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const hay = `${req.documentType} ${req.category} ${req.jobNumber || ""} ${
+          req.shipmentNumber || ""
+        } ${req.customerName || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [requirements, search, statusFilter]);
+
+  const activeFilterCount = [search.trim() !== "", statusFilter !== "ALL"].filter(Boolean).length;
+
+  const columns: TableColumn<DocumentRequirement>[] = [
     {
       key: "documentType",
-      header: "Required Document Type",
-      accessor: (req: DocumentRequirement) => (
-        <div>
-          <span className="font-bold text-slate-100 text-xs block">{req.documentType}</span>
-          <span className="text-[10px] text-slate-400 block">{req.category} Mandatory Doc</span>
+      header: "Required Document",
+      sortable: true,
+      render: (req) => (
+        <div className="space-y-0.5">
+          <p className="text-[13px] font-medium text-[#172033] dark:text-slate-100">
+            {req.documentType}
+          </p>
+          <span className="text-[12px] text-[#64748B]">
+            {req.category} • {req.isRequired ? "Mandatory" : "Optional"}
+          </span>
         </div>
       ),
     },
     {
-      key: "status",
-      header: "Requirement Status",
-      accessor: (req: DocumentRequirement) => (
-        <StatusBadge
-          status={
-            req.status === "Verified"
-              ? "Verified"
-              : req.status === "Pending Verification"
-              ? "Pending"
-              : req.status === "Rejected"
-              ? "Rejected"
-              : "Missing"
-          }
-        />
+      key: "jobNumber",
+      header: "Job & Customer",
+      render: (req) => (
+        <div className="space-y-0.5 text-[12px]">
+          <p className="font-medium text-[#172033] dark:text-slate-100">
+            {req.customerName || "General"}
+          </p>
+          {req.jobNumber && (
+            <Link
+              href={`/operations/jobs/${req.jobId || req.jobNumber}`}
+              className="font-mono text-[#2563EB] dark:text-blue-400 hover:underline block"
+            >
+              {req.jobNumber}
+            </Link>
+          )}
+        </div>
       ),
     },
     {
       key: "dueDate",
       header: "Due Date",
-      accessor: (req: DocumentRequirement) => (
-        <span className="text-xs font-mono text-slate-300">{req.dueDate || "Before Departure"}</span>
+      render: (req) => (
+        <span className="font-mono text-[12px] text-[#64748B]">
+          {req.dueDate || "Before filing"}
+        </span>
       ),
     },
     {
-      key: "notes",
-      header: "Notes & Action",
-      accessor: (req: DocumentRequirement) => (
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[11px] text-slate-400 italic truncate max-w-[200px]">
-            {req.notes || "Standard export compliance document."}
-          </span>
-
-          {req.status === "Missing" || req.status === "Rejected" ? (
-            <Button
-              variant="outline"
-              size="xs"
-              icon={Upload}
-              className="text-sky-400 border-sky-500/30 hover:bg-sky-500/10 shrink-0"
-              onClick={() => {
-                setSelectedReq(req);
-                openUploadModal();
-              }}
-            >
-              Upload Missing
-            </Button>
-          ) : (
-            <span className="text-emerald-400 text-xs font-bold flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Fulfilled
-            </span>
-          )}
-        </div>
-      ),
+      key: "status",
+      header: "Readiness",
+      sortable: true,
+      render: (req) => <StatusBadge status={req.status} />,
+    },
+    {
+      key: "actions",
+      header: "Action",
+      render: (req) =>
+        req.status === "Missing" ? (
+          <Button
+            variant="primary"
+            size="xs"
+            icon={Upload}
+            onClick={() => {
+              setSelectedJobId(req.jobId);
+              openUploadModal();
+            }}
+          >
+            Upload Missing
+          </Button>
+        ) : (
+          <Badge variant={req.status === "Verified" ? "success" : "info"}>
+            {req.status === "Verified" ? "Fulfilled" : "Submitted"}
+          </Badge>
+        ),
     },
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+    <PageContainer>
       <PageHeader
-        title="DOCUMENT REQUIREMENTS MATRIX"
-        subtitle="Mandatory document readiness matrix tracking required export/import documentation across all active jobs."
+        title="Document Requirements"
+        subtitle="Track mandatory export and import compliance checklists across active logistics jobs."
         breadcrumbs={[
           { label: "Documents", href: "/documents/center" },
-          { label: "Document Center", href: "/documents/center" },
-          { label: "Requirements Matrix" },
+          { label: "Requirements" },
         ]}
         actions={
-          <Button variant="primary" size="sm" icon={Plus} onClick={openUploadModal}>
-            Upload Document
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link href="/documents/center">
+              <Button variant="outline" size="sm" icon={ArrowLeft}>
+                Document Center
+              </Button>
+            </Link>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Plus}
+              onClick={() => {
+                setSelectedJobId(undefined);
+                openUploadModal();
+              }}
+            >
+              Upload Document
+            </Button>
+          </div>
         }
       />
 
-      <Card className="p-0 overflow-hidden">
-        <DataTable data={requirements} columns={columns} />
-      </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MetricCard title="Total Requirements" value={requirements.length} icon={FileCheck} />
+        <MetricCard title="Missing Documents" value={missingCount} icon={AlertTriangle} />
+        <MetricCard title="Fulfilled & Verified" value={verifiedCount} icon={CheckCircle2} />
+      </div>
+
+      <FilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search required document, category, job #, or customer..."
+        activeFilterCount={activeFilterCount}
+        onResetFilters={() => {
+          setSearch("");
+          setStatusFilter("ALL");
+        }}
+        primaryFilters={
+          <div className="w-full sm:w-48">
+            <Select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              options={[
+                { label: "All States", value: "ALL" },
+                { label: "Missing", value: "Missing" },
+                { label: "Pending Verification", value: "Pending Verification" },
+                { label: "Verified", value: "Verified" },
+              ]}
+            />
+          </div>
+        }
+      />
+
+      {filteredReqs.length === 0 ? (
+        <Card className="p-8">
+          <EmptyState
+            title="No document requirements match"
+            description="Clear filters to inspect all job compliance requirements."
+            actionLabel="Clear filters"
+            onAction={() => {
+              setSearch("");
+              setStatusFilter("ALL");
+            }}
+          />
+        </Card>
+      ) : (
+        <DataTable data={filteredReqs} columns={columns} hideToolbar />
+      )}
 
       <DocumentUploadModal
         isOpen={isUploadModalOpen}
         onClose={closeUploadModal}
-        defaultJobId={selectedReq?.jobId}
+        defaultJobId={selectedJobId}
       />
-    </div>
+    </PageContainer>
   );
 }

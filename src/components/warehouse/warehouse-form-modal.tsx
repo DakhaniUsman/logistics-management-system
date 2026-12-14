@@ -89,76 +89,55 @@ export function WarehouseFormModal({ isOpen, onClose, warehouse }: WarehouseForm
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-xs pt-1">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+            <label className="text-[12px] font-medium text-[#172033] dark:text-slate-200 block mb-1">
               Warehouse Code *
             </label>
             <Input {...register("code")} placeholder="e.g. WH-BHW-001" />
-            {errors.code && <span className="text-rose-400 text-[10px]">{errors.code.message}</span>}
+            {errors.code && <span className="text-[#B91C1C] dark:text-red-400 text-[11px] font-medium">{errors.code.message}</span>}
           </div>
 
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
+            <label className="text-[12px] font-medium text-[#172033] dark:text-slate-200 block mb-1">
               Facility Name *
             </label>
             <Input {...register("name")} placeholder="e.g. Bhiwandi Central Warehouse" />
-            {errors.name && <span className="text-rose-400 text-[10px]">{errors.name.message}</span>}
+            {errors.name && <span className="text-[#B91C1C] dark:text-red-400 text-[11px] font-medium">{errors.name.message}</span>}
           </div>
 
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Facility Type *
-            </label>
             <Select
+              label="Facility Type *"
               value={watch("warehouseType")}
               onChange={(e) => setValue("warehouseType", e.target.value as any)}
               options={WAREHOUSE_TYPES.map((t) => ({ label: t, value: t }))}
             />
           </div>
 
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Total Storage Capacity (SQ FT) *
-            </label>
+          <Input
+            type="number"
+            label="Total Storage Capacity (sq ft) *"
+            {...register("capacitySqFt", { valueAsNumber: true })}
+            placeholder="80000"
+          />
+
+          <Input label="Warehouse Manager *" {...register("managerName")} placeholder="e.g. Aamir Khan" />
+
+          <Input label="Manager Phone *" {...register("managerPhone")} placeholder="+91 98200 11223" />
+
+          <div className="sm:col-span-2">
             <Input
-              type="number"
-              {...register("capacitySqFt", { valueAsNumber: true })}
-              placeholder="80000"
+              label="Facility Address *"
+              {...register("address")}
+              placeholder="Plot 14B, Bhiwandi Freight Complex"
             />
           </div>
 
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Warehouse Manager *
-            </label>
-            <Input {...register("managerName")} placeholder="e.g. Aamir Khan" />
-          </div>
+          <Input label="City *" {...register("city")} placeholder="Bhiwandi" />
 
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Manager Phone *
-            </label>
-            <Input {...register("managerPhone")} placeholder="+91 98200 11223" />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Facility Address *
-            </label>
-            <Input {...register("address")} placeholder="Plot 14B, Bhiwandi Freight Complex" />
-          </div>
-
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">City *</label>
-            <Input {...register("city")} placeholder="Bhiwandi" />
-          </div>
-
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">State *</label>
-            <Input {...register("state")} placeholder="Maharashtra" />
-          </div>
+          <Input label="State *" {...register("state")} placeholder="Maharashtra" />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>

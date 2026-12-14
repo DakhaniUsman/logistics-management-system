@@ -12,18 +12,7 @@ export interface DatePickerProps extends Omit<React.InputHTMLAttributes<HTMLInpu
 }
 
 export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
-  (
-    {
-      className,
-      label,
-      error,
-      helperText,
-      containerClassName,
-      id,
-      ...props
-    },
-    ref
-  ) => {
+  ({ className, label, error, helperText, containerClassName, id, ...props }, ref) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
     return (
@@ -31,15 +20,15 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            className="block text-[12px] font-medium text-[#172033] dark:text-slate-200"
           >
             {label}
-            {props.required && <span className="text-rose-500 ml-0.5">*</span>}
+            {props.required && <span className="text-[#B91C1C] dark:text-red-400 ml-0.5">*</span>}
           </label>
         )}
 
         <div className="relative">
-          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-slate-400 pointer-events-none">
             <CalendarIcon className="w-4 h-4" />
           </div>
 
@@ -48,19 +37,19 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
             type="date"
             ref={ref}
             className={cn(
-              "w-full rounded-lg border bg-white dark:bg-slate-900/90 text-xs sm:text-sm text-slate-900 dark:text-slate-100 transition-colors outline-none pl-9 pr-3 py-2",
-              "border-slate-200 dark:border-slate-800 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20",
-              error && "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20",
-              props.disabled && "opacity-50 cursor-not-allowed bg-slate-100 dark:bg-slate-800",
+              "w-full h-9 rounded-md border bg-white dark:bg-slate-900 text-[13px] text-[#172033] dark:text-slate-100 transition-colors outline-none pl-9 pr-3",
+              "border-[#E2E8F0] dark:border-slate-700 focus:border-[#2563EB] dark:focus:border-blue-400 focus:ring-2 focus:ring-[#2563EB]/20",
+              error && "border-[#B91C1C] dark:border-red-500 focus:border-[#B91C1C] dark:focus:border-red-500 focus:ring-red-500/20",
+              props.disabled && "opacity-50 cursor-not-allowed bg-[#F1F5F9] dark:bg-slate-800",
               className
             )}
             {...props}
           />
         </div>
 
-        {error && <p className="text-[11px] text-rose-500 font-medium">{error}</p>}
+        {error && <p className="text-[12px] text-[#B91C1C] dark:text-red-400 font-medium">{error}</p>}
         {!error && helperText && (
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">{helperText}</p>
+          <p className="text-[12px] text-[#64748B] dark:text-slate-400">{helperText}</p>
         )}
       </div>
     );

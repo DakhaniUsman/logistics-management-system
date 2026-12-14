@@ -9,47 +9,60 @@ interface TimelineProps {
 }
 
 export function Timeline({ events, className }: TimelineProps) {
+  if (!events || events.length === 0) {
+    return (
+      <p className="text-[13px] text-[#64748B] dark:text-slate-400 py-4 text-center">
+        No activity history recorded yet.
+      </p>
+    );
+  }
+
   return (
-    <div className={cn("space-y-6 relative before:absolute before:inset-0 before:left-3.5 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800", className)}>
+    <div
+      className={cn(
+        "space-y-5 relative before:absolute before:inset-0 before:left-3 before:w-px before:bg-[#E2E8F0] dark:before:bg-slate-800",
+        className
+      )}
+    >
       {events.map((event) => {
         return (
-          <div key={event.id} className="relative flex items-start gap-4">
+          <div key={event.id} className="relative flex items-start gap-3.5">
             <div
               className={cn(
-                "relative z-10 w-7 h-7 rounded-full flex items-center justify-center shrink-0 border transition-colors",
+                "relative z-10 w-6 h-6 rounded-full flex items-center justify-center shrink-0 border",
                 event.completed
-                  ? "bg-emerald-500 text-white border-emerald-500 shadow-sm"
+                  ? "bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800"
                   : event.isCurrent
-                  ? "bg-sky-600 text-white border-sky-500 ring-4 ring-sky-500/20"
-                  : "bg-white dark:bg-slate-900 text-slate-400 border-slate-300 dark:border-slate-700"
+                  ? "bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE] dark:bg-blue-950 dark:text-blue-400 dark:border-blue-800"
+                  : "bg-white dark:bg-slate-900 text-[#94A3B8] border-[#E2E8F0] dark:border-slate-700"
               )}
             >
               {event.completed ? (
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCircle2 className="w-3.5 h-3.5" />
               ) : event.isCurrent ? (
-                <Clock className="w-4 h-4 animate-pulse" />
+                <Clock className="w-3.5 h-3.5" />
               ) : (
-                <Circle className="w-3 h-3" />
+                <Circle className="w-2.5 h-2.5" />
               )}
             </div>
 
-            <div className="flex-1 pt-0.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="flex-1 min-w-0 pt-0.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h4
                   className={cn(
-                    "text-xs font-bold",
+                    "text-[13px] font-medium",
                     event.completed || event.isCurrent
-                      ? "text-slate-900 dark:text-slate-100"
-                      : "text-slate-500 dark:text-slate-400"
+                      ? "text-[#172033] dark:text-slate-100"
+                      : "text-[#64748B] dark:text-slate-400"
                   )}
                 >
                   {event.title}
                 </h4>
-                <span className="text-[11px] text-slate-400 font-mono">
+                <span className="text-[12px] text-[#64748B] dark:text-slate-400 font-mono shrink-0">
                   {event.timestamp}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
                 {event.description}
               </p>
             </div>
@@ -59,3 +72,5 @@ export function Timeline({ events, className }: TimelineProps) {
     </div>
   );
 }
+
+export { Timeline as ActivityTimeline };

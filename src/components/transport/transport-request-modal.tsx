@@ -162,14 +162,11 @@ export function TransportRequestModal({ isOpen, onClose, request }: TransportReq
       title={request ? `Edit Transport Request: ${request.requestNumber}` : "Create Transport Request"}
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-xs pt-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Priority */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-[13px] pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Request Priority *
-            </label>
             <Select
+              label="Request Priority *"
               value={watch("priority")}
               onChange={(e) => setValue("priority", e.target.value as any)}
               options={[
@@ -181,33 +178,28 @@ export function TransportRequestModal({ isOpen, onClose, request }: TransportReq
             />
           </div>
 
-          {/* Job linkage */}
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Operational Job *
-            </label>
             <Select
+              label="Operational Job *"
               value={watch("jobId") || ""}
               onChange={(e) => {
                 setValue("jobId", e.target.value);
                 setValue("shipmentId", "");
               }}
+              error={errors.jobId?.message}
               options={[
                 { label: "Select Operational Job", value: "" },
                 ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
               ]}
             />
-            {errors.jobId && <span className="text-rose-400 text-[10px] mt-0.5">{errors.jobId.message}</span>}
           </div>
 
-          {/* Shipment linkage */}
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Shipment *
-            </label>
             <Select
+              label="Shipment *"
               value={watch("shipmentId") || ""}
               onChange={(e) => setValue("shipmentId", e.target.value)}
+              error={errors.shipmentId?.message}
               options={[
                 { label: "Select Shipment", value: "" },
                 ...availableShipments.map((s) => ({
@@ -216,15 +208,11 @@ export function TransportRequestModal({ isOpen, onClose, request }: TransportReq
                 })),
               ]}
             />
-            {errors.shipmentId && <span className="text-rose-400 text-[10px] mt-0.5">{errors.shipmentId.message}</span>}
           </div>
 
-          {/* Customs Release Linkage */}
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Customs Clearance Linkage
-            </label>
             <Select
+              label="Customs Clearance Linkage"
               value={watch("customsId") || ""}
               onChange={(e) => setValue("customsId", e.target.value)}
               options={[
@@ -237,97 +225,68 @@ export function TransportRequestModal({ isOpen, onClose, request }: TransportReq
             />
           </div>
 
-          {/* Pickup Location */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Pickup Terminal / Origin *
-            </label>
-            <Input {...register("pickupLocation")} placeholder="e.g. JNPT Terminal Gate #3, Nhava Sheva" />
-          </div>
+          <Input
+            label="Pickup Terminal / Origin *"
+            {...register("pickupLocation")}
+            placeholder="e.g. JNPT Terminal Gate #3, Nhava Sheva"
+          />
 
-          {/* Pickup Contact */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Pickup Contact Person
-            </label>
-            <Input {...register("pickupContactPerson")} placeholder="e.g. Yard Supervisor" />
-          </div>
+          <Input
+            label="Pickup Contact Person"
+            {...register("pickupContactPerson")}
+            placeholder="e.g. Yard Supervisor"
+          />
 
-          {/* Destination Location */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Destination Location *
-            </label>
-            <Input {...register("destinationLocation")} placeholder="e.g. Bhiwandi Warehouse, Thane" />
-          </div>
+          <Input
+            label="Destination Location *"
+            {...register("destinationLocation")}
+            placeholder="e.g. Bhiwandi Warehouse, Thane"
+          />
 
-          {/* Destination Contact */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Destination Contact Person
-            </label>
-            <Input {...register("destinationContactPerson")} placeholder="e.g. Warehouse Manager" />
-          </div>
+          <Input
+            label="Destination Contact Person"
+            {...register("destinationContactPerson")}
+            placeholder="e.g. Warehouse Manager"
+          />
 
-          {/* Vehicle Type */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Required Vehicle Type *
-            </label>
-            <Select
-              value={watch("requiredVehicleType")}
-              onChange={(e) => setValue("requiredVehicleType", e.target.value)}
-              options={VEHICLE_TYPES.map((v) => ({ label: v, value: v }))}
-            />
-          </div>
+          <Select
+            label="Required Vehicle Type *"
+            value={watch("requiredVehicleType")}
+            onChange={(e) => setValue("requiredVehicleType", e.target.value)}
+            options={VEHICLE_TYPES.map((v) => ({ label: v, value: v }))}
+          />
 
-          {/* Capacity */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Required Vehicle Capacity (Tonnes) *
-            </label>
-            <Input
-              type="number"
-              {...register("requiredCapacityTonnes", { valueAsNumber: true })}
-              placeholder="25"
-            />
-          </div>
+          <Input
+            type="number"
+            label="Required Vehicle Capacity (Tonnes) *"
+            {...register("requiredCapacityTonnes", { valueAsNumber: true })}
+            placeholder="25"
+          />
 
-          {/* Pickup Date */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Pickup Date *
-            </label>
-            <Input type="date" {...register("pickupDate")} />
-          </div>
+          <Input type="date" label="Pickup Date *" {...register("pickupDate")} />
 
-          {/* Expected Delivery Date */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Expected Arrival Date *
-            </label>
-            <Input type="date" {...register("expectedDeliveryDate")} />
-          </div>
+          <Input
+            type="date"
+            label="Expected Arrival Date *"
+            {...register("expectedDeliveryDate")}
+          />
 
-          {/* Cargo Description */}
           <div className="sm:col-span-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Cargo Specifications & Description *
-            </label>
-            <Input {...register("cargoDescription")} placeholder="e.g. Consumer Electronics Parts & Accessories" />
+            <Input
+              label="Cargo Specifications & Description *"
+              {...register("cargoDescription")}
+              placeholder="e.g. Consumer Electronics Parts & Accessories"
+            />
           </div>
         </div>
 
-        {/* Special Instructions */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Dispatch Special Instructions
-          </label>
-          <Input {...register("specialInstructions")} placeholder="e.g. Verify container seal number before gate exit..." />
-        </div>
+        <Input
+          label="Dispatch Special Instructions"
+          {...register("specialInstructions")}
+          placeholder="e.g. Verify container seal number before gate exit..."
+        />
 
-        {/* Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>

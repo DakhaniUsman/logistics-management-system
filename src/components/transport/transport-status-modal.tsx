@@ -7,8 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Trip, TransportRequestStatus } from "@/types/transport";
 import { useTransportStore } from "@/store/use-transport-store";
-import { CheckCircle2, Clock, MapPin, Truck } from "lucide-react";
-import { toast } from "sonner";
+import { CheckCircle2 } from "lucide-react";
 
 interface TransportStatusModalProps {
   isOpen: boolean;
@@ -31,60 +30,53 @@ export function TransportStatusModal({ isOpen, onClose, trip }: TransportStatusM
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} title={`Update Trip Status: ${trip.tripNumber}`} maxWidth="md">
-      <form onSubmit={handleStatusSubmit} className="space-y-4 text-xs pt-1">
-        {/* Trip Specs Header */}
-        <div className="p-3 rounded-lg border border-slate-800 bg-slate-950/40 space-y-1 text-slate-300">
-          <p className="font-bold text-sky-400">Vehicle: {trip.vehicleNumber} • Driver: {trip.driverName}</p>
-          <p className="text-[11px] text-slate-400">
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Update Trip Status: ${trip.tripNumber}`}
+      maxWidth="md"
+    >
+      <form onSubmit={handleStatusSubmit} className="space-y-4 text-[13px] pt-1">
+        <div className="p-3 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/60 space-y-1">
+          <p className="font-semibold text-[#172033] dark:text-slate-100">
+            Vehicle: {trip.vehicleNumber} • Driver: {trip.driverName}
+          </p>
+          <p className="text-[12px] text-[#64748B] dark:text-slate-400">
             Route: {trip.originLocation} → {trip.destinationLocation}
           </p>
         </div>
 
-        {/* Milestone Status Selector */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            New Trip Milestone Status *
-          </label>
-          <Select
-            value={targetStatus}
-            onChange={(e) => setTargetStatus(e.target.value as any)}
-            options={[
-              { label: "Picked Up — Cargo received at origin", value: "Picked Up" },
-              { label: "Loaded — Container sealed & secured", value: "Loaded" },
-              { label: "Departed — Departed origin gate", value: "Departed" },
-              { label: "In Transit — En route on highway", value: "In Transit" },
-              { label: "Arrived — Arrived at destination warehouse", value: "Arrived" },
-              { label: "Completed — Trip finished & vehicle released", value: "Completed" },
-            ]}
-          />
-        </div>
+        <Select
+          label="New Trip Milestone Status *"
+          value={targetStatus}
+          onChange={(e) => setTargetStatus(e.target.value as TransportRequestStatus)}
+          options={[
+            { label: "Picked Up — Cargo received at origin", value: "Picked Up" },
+            { label: "Loaded — Container sealed & secured", value: "Loaded" },
+            { label: "Departed — Departed origin gate", value: "Departed" },
+            { label: "In Transit — En route on highway", value: "In Transit" },
+            { label: "Arrived — Arrived at destination warehouse", value: "Arrived" },
+            { label: "Completed — Trip finished & vehicle released", value: "Completed" },
+          ]}
+        />
 
-        {/* Operational Notes */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Operational Execution Notes
-          </label>
-          <Input
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Enter gate exit time, odometer reading, or road condition notes..."
-          />
-        </div>
+        <Input
+          label="Operational Notes"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Gate exit time, odometer reading, or road notes..."
+        />
 
-        {/* Info */}
-        <p className="text-[10px] text-slate-400 italic">
-          * Updating status will log actual timestamp milestone and refresh vehicle/driver availability.
+        <p className="text-[12px] text-[#64748B] dark:text-slate-400">
+          Updating status logs a milestone timestamp and updates vehicle availability.
         </p>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
-
-          <Button variant="primary" size="sm" type="submit" icon={CheckCircle2} className="bg-sky-600 hover:bg-sky-700 text-white">
-            Confirm Status Update
+          <Button variant="primary" size="sm" type="submit" icon={CheckCircle2}>
+            Confirm Update
           </Button>
         </div>
       </form>
