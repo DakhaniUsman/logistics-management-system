@@ -144,193 +144,139 @@ export function GrnFormModal({ isOpen, onClose, grn }: GRNFormModalProps) {
       title={grn ? `Edit GRN: ${grn.grnNumber}` : "Create Goods Receipt Note (GRN)"}
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-xs pt-1">
-        {/* Net Quantity & Discrepancy Indicator Box */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-[13px] pt-1">
         <div
-          className={`p-3 rounded-lg border flex items-center justify-between gap-3 ${
+          className={`p-3.5 rounded-lg border flex items-center justify-between gap-3 ${
             hasDiscrepancy
-              ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
-              : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+              ? "bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-300"
+              : "bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D] dark:bg-emerald-950/30 dark:border-emerald-900 dark:text-emerald-300"
           }`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {hasDiscrepancy ? (
-              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 shrink-0" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
             )}
             <div>
-              <span className="font-bold text-xs block">
-                {hasDiscrepancy ? "CARGO RECEIVING DISCREPANCY DETECTED" : "CARGO QUANTITY MATCHED VERIFIED"}
+              <span className="font-semibold block">
+                {hasDiscrepancy ? "Receiving Discrepancy Detected" : "Quantities Verified"}
               </span>
-              <span className="text-[11px] opacity-90 block">
-                Expected: {expQty} • Received: {recQty} • Damaged: {damQty} • Short: {srtQty}
+              <span className="text-[12px] opacity-90 block">
+                Expected {expQty} • Received {recQty} • Damaged {damQty} • Short {srtQty}
               </span>
             </div>
           </div>
 
-          <div className="text-right">
-            <span className="text-[10px] font-bold uppercase block opacity-75">NET ACCEPTED</span>
-            <span className="font-mono text-base font-extrabold">{netAccepted} Units</span>
+          <div className="text-right shrink-0">
+            <span className="text-[11px] block opacity-80">Net Accepted</span>
+            <span className="font-mono text-[15px] font-semibold">{netAccepted} Units</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Warehouse Selector */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Receiving Warehouse *
-            </label>
-            <Select
-              value={watch("warehouseId")}
-              onChange={(e) => setValue("warehouseId", e.target.value)}
-              options={warehouses.map((w) => ({ label: `${w.code} - ${w.name}`, value: w.id }))}
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <Select
+            label="Receiving Warehouse *"
+            value={watch("warehouseId")}
+            onChange={(e) => setValue("warehouseId", e.target.value)}
+            options={warehouses.map((w) => ({ label: `${w.code} - ${w.name}`, value: w.id }))}
+          />
 
-          {/* Receiver */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Received By (Operator / Inspector) *
-            </label>
-            <Input {...register("receivedBy")} placeholder="Ramesh Kumar (Receiver)" />
-          </div>
+          <Input
+            label="Received By *"
+            {...register("receivedBy")}
+            placeholder="Ramesh Kumar (Receiver)"
+          />
 
-          {/* Job Linkage */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Operational Job *
-            </label>
-            <Select
-              value={watch("jobId") || ""}
-              onChange={(e) => {
-                setValue("jobId", e.target.value);
-                setValue("shipmentId", "");
-              }}
-              options={[
-                { label: "Select Operational Job", value: "" },
-                ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
-              ]}
-            />
-            {errors.jobId && <span className="text-rose-400 text-[10px]">{errors.jobId.message}</span>}
-          </div>
+          <Select
+            label="Operational Job *"
+            value={watch("jobId") || ""}
+            onChange={(e) => {
+              setValue("jobId", e.target.value);
+              setValue("shipmentId", "");
+            }}
+            error={errors.jobId?.message}
+            options={[
+              { label: "Select Operational Job", value: "" },
+              ...jobs.map((j) => ({ label: `${j.jobNumber || j.id} - ${j.customerName}`, value: j.id })),
+            ]}
+          />
 
-          {/* Shipment Linkage */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Shipment *
-            </label>
-            <Select
-              value={watch("shipmentId") || ""}
-              onChange={(e) => setValue("shipmentId", e.target.value)}
-              options={[
-                { label: "Select Shipment", value: "" },
-                ...availableShipments.map((s) => ({
-                  label: `${s.shipmentNumber} (${s.origin} → ${s.destination})`,
-                  value: s.id,
-                })),
-              ]}
-            />
-            {errors.shipmentId && <span className="text-rose-400 text-[10px]">{errors.shipmentId.message}</span>}
-          </div>
+          <Select
+            label="Shipment *"
+            value={watch("shipmentId") || ""}
+            onChange={(e) => setValue("shipmentId", e.target.value)}
+            error={errors.shipmentId?.message}
+            options={[
+              { label: "Select Shipment", value: "" },
+              ...availableShipments.map((s) => ({
+                label: `${s.shipmentNumber} (${s.origin} → ${s.destination})`,
+                value: s.id,
+              })),
+            ]}
+          />
 
-          {/* Transport Trip Handoff */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Arriving Transport Trip Handoff
-            </label>
-            <Select
-              value={watch("transportTripId") || ""}
-              onChange={(e) => setValue("transportTripId", e.target.value)}
-              options={[
-                { label: "None / Direct Delivery", value: "" },
-                ...trips.map((t) => ({ label: `${t.tripNumber} (${t.vehicleNumber} - ${t.driverName})`, value: t.id })),
-              ]}
-            />
-          </div>
+          <Select
+            label="Transport Trip Handoff"
+            value={watch("transportTripId") || ""}
+            onChange={(e) => setValue("transportTripId", e.target.value)}
+            options={[
+              { label: "None / Direct Delivery", value: "" },
+              ...trips.map((t) => ({ label: `${t.tripNumber} (${t.vehicleNumber} - ${t.driverName})`, value: t.id })),
+            ]}
+          />
 
-          {/* Container Code */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Container Number
-            </label>
-            <Input {...register("containerId")} placeholder="e.g. MSCU1234567" />
-          </div>
+          <Input label="Container Number" {...register("containerId")} placeholder="e.g. MSCU1234567" />
 
-          {/* Expected Quantity */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Expected Cargo Quantity *
-            </label>
-            <Input
-              type="number"
-              {...register("expectedQuantity", { valueAsNumber: true })}
-              placeholder="1000"
-            />
-          </div>
+          <Input
+            type="number"
+            label="Expected Quantity *"
+            {...register("expectedQuantity", { valueAsNumber: true })}
+            placeholder="1000"
+          />
 
-          {/* Received Quantity */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Actual Physical Received Qty *
-            </label>
-            <Input
-              type="number"
-              {...register("receivedQuantity", { valueAsNumber: true })}
-              placeholder="995"
-            />
-          </div>
+          <Input
+            type="number"
+            label="Actual Received Qty *"
+            {...register("receivedQuantity", { valueAsNumber: true })}
+            placeholder="995"
+          />
 
-          {/* Damaged Quantity */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Damaged Cargo Units
-            </label>
-            <Input
-              type="number"
-              {...register("damagedQuantity", { valueAsNumber: true })}
-              placeholder="0"
-            />
-          </div>
+          <Input
+            type="number"
+            label="Damaged Units"
+            {...register("damagedQuantity", { valueAsNumber: true })}
+            placeholder="0"
+          />
 
-          {/* Short Quantity */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Shortage Units (Unreceived)
-            </label>
-            <Input
-              type="number"
-              {...register("shortQuantity", { valueAsNumber: true })}
-              placeholder="0"
-            />
-          </div>
+          <Input
+            type="number"
+            label="Shortage Units"
+            {...register("shortQuantity", { valueAsNumber: true })}
+            placeholder="0"
+          />
         </div>
 
-        {/* Discrepancy Reason */}
         {hasDiscrepancy && (
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Discrepancy Justification / Damage Reason *
-            </label>
-            <Input {...register("discrepancyReason")} placeholder="e.g. 5 units short received from transport delivery challan." />
-          </div>
+          <Input
+            label="Discrepancy / Damage Reason *"
+            {...register("discrepancyReason")}
+            placeholder="e.g. 5 units short received from transport challan"
+          />
         )}
 
-        {/* Remarks */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Receiving Remarks & Inspection Notes
-          </label>
-          <Input {...register("remarks")} placeholder="Enter container seal status, packaging condition notes..." />
-        </div>
+        <Input
+          label="Receiving & Inspection Remarks"
+          {...register("remarks")}
+          placeholder="Container seal condition and packaging notes..."
+        />
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
           <Button variant="primary" size="sm" type="submit" isLoading={isSubmitting} icon={FileCheck}>
-            {grn ? "Update GRN" : "Generate GRN Note"}
+            {grn ? "Update GRN" : "Generate GRN"}
           </Button>
         </div>
       </form>

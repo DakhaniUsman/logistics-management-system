@@ -36,6 +36,7 @@ export interface TableColumn<T> {
   key: string;
   header: string;
   accessor?: (row: T) => React.ReactNode;
+  render?: (row: T) => React.ReactNode;
   sortable?: boolean;
   className?: string;
 }

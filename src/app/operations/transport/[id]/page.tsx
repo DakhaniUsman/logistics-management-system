@@ -1,67 +1,66 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Tabs } from "@/components/ui/tabs";
 import { Timeline } from "@/components/ui/timeline";
-import { useTransportStore } from "@/store/use-transport-store";
-import { TransportRequest, Trip } from "@/types/transport";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ProgressIndicator } from "@/components/ui/progress-indicator";
 import { DocumentCompletenessWidget } from "@/components/documents/document-completeness-widget";
+import { TransportRequest, Trip } from "@/types/transport";
+import { useTransportStore } from "@/store/use-transport-store";
 import { TransportRequestModal } from "@/components/transport/transport-request-modal";
 import { AssignTransportModal } from "@/components/transport/assign-transport-modal";
 import { TransportStatusModal } from "@/components/transport/transport-status-modal";
 import { TransportDelayModal } from "@/components/transport/transport-delay-modal";
 import { TransportExpenseModal } from "@/components/transport/transport-expense-modal";
 import {
+  ArrowLeft,
   Truck,
   UserCheck,
-  CheckCircle2,
-  Clock,
   AlertTriangle,
-  ArrowLeft,
   Edit,
-  Building2,
-  Briefcase,
-  Ship,
-  Boxes,
-  MapPin,
-  DollarSign,
   Plus,
-  Lock,
-  ShieldCheck,
+  MapPin,
   FileText,
+  History,
+  DollarSign,
+  Boxes,
+  Compass,
 } from "lucide-react";
-import Link from "next/link";
-import { toast } from "sonner";
 
 export default function TransportDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const reqId = (params.id as string) || "TR-2026-00125";
+  const reqId = params.id as string;
 
   const {
     requests,
     trips,
     getRequestById,
     getTripById,
-    openRequestModal,
-    openAssignModal,
-    openStatusModal,
-    openDelayModal,
-    openExpenseModal,
     isRequestModalOpen,
+    openRequestModal,
     closeRequestModal,
     isAssignModalOpen,
+    openAssignModal,
     closeAssignModal,
     isStatusModalOpen,
+    openStatusModal,
     closeStatusModal,
     isDelayModalOpen,
+    openDelayModal,
     closeDelayModal,
     isExpenseModalOpen,
+    openExpenseModal,
     closeExpenseModal,
     selectedRequest,
     selectedTrip,
@@ -69,115 +68,147 @@ export default function TransportDetailPage() {
 
   const [request, setRequest] = useState<TransportRequest | null>(null);
   const [trip, setTrip] = useState<Trip | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
-    async function loadData() {
-      const foundReq = await getRequestById(reqId);
-      if (foundReq) {
-        setRequest(foundReq);
-        if (foundReq.tripId) {
-          const foundTrip = await getTripById(foundReq.tripId);
-          setTrip(foundTrip);
-        }
-      } else if (requests.length > 0) {
-        setRequest(requests[0]);
-        if (requests[0].tripId) {
-          const t = await getTripById(requests[0].tripId);
-          setTrip(t);
-        }
+    const loadData = async () => {
+      const r = await getRequestById(reqId);
+      setRequest(r);
+      if (r?.tripId) {
+        const t = await getTripById(r.tripId);
+        setTrip(t);
       }
-    }
+      setIsLoaded(true);
+    };
     loadData();
-  }, [reqId, requests, getRequestById, getTripById]);
+  }, [reqId, requests, trips, getRequestById, getTripById]);
 
-  if (!request) {
+  const matchingTrip =
+    trip ||
+    (request
+      ? trips.find((t) => t.id === request.tripId || t.transportRequestId === request.id)
+      : undefined);
+
+  const progressSteps = useMemo(() => {
+    const s = request?.status || "Pending Assignment";
+    const assigned = s !== "Pending Assignment" && s !== "Draft";
+    const inTransit = ["Picked Up", "Loaded", "Departed", "In Transit", "Arrived", "Completed", "Delayed"].includes(s);
+    const completed = s === "Completed";
+    return [
+      { id: "req", label: "Request Created", status: "completed" as const },
+      {
+        id: "assign",
+        label: "Vehicle Assigned",
+        status: assigned ? ("completed" as const) : ("current" as const),
+      },
+      {
+        id: "transit",
+        label: s === "Delayed" ? "Delayed in Transit" : "In Transit",
+        status: completed
+          ? ("completed" as const)
+          : inTransit
+          ? ("current" as const)
+          : ("upcoming" as const),
+      },
+      {
+        id: "done",
+        label: "Completed",
+        status: completed ? ("completed" as const) : ("upcoming" as const),
+      },
+    ];
+  }, [request?.status]);
+
+  if (!isLoaded) {
     return (
-      <div className="p-8 text-center text-slate-400 text-xs">
-        <p>Loading transport request details...</p>
-      </div>
+      <PageContainer>
+        <LoadingState message="Loading transport request..." />
+      </PageContainer>
     );
   }
 
-  const matchingTrip = trip || trips.find((t) => t.id === request.tripId || t.transportRequestId === request.id);
+  if (!request) {
+    return (
+      <PageContainer>
+        <EmptyState
+          title="Transport request not found"
+          description={`Request "${reqId}" could not be located.`}
+          actionLabel="Back to Transport"
+          onAction={() => router.push("/operations/transport")}
+        />
+      </PageContainer>
+    );
+  }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
-      {/* Back Button */}
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="xs" icon={ArrowLeft} onClick={() => router.push("/operations/transport")}>
-          Back to Transport Dashboard
-        </Button>
-      </div>
-
-      {/* Page Header */}
+    <PageContainer>
       <PageHeader
-        title={`${request.requestNumber}: ${request.requiredVehicleType}`}
-        subtitle={`Route: ${request.pickupLocation} → ${request.destinationLocation}`}
-        breadcrumbs={[
-          { label: "Operations", href: "/operations/jobs" },
-          { label: "Transport Execution", href: "/operations/transport" },
-          { label: request.requestNumber },
-        ]}
+        title={`${request.requestNumber} • ${request.requiredVehicleType}`}
+        subtitle={`${request.pickupLocation} → ${request.destinationLocation}`}
         statusBadge={
           <div className="flex items-center gap-2">
             <StatusBadge status={request.status} />
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            <Badge
+              variant={
+                request.priority === "Critical" || request.priority === "Urgent"
+                  ? "danger"
+                  : "default"
+              }
+            >
               {request.priority} Priority
-            </span>
+            </Badge>
           </div>
         }
+        breadcrumbs={[
+          { label: "Operations", href: "/operations/jobs" },
+          { label: "Transport", href: "/operations/transport" },
+          { label: request.requestNumber },
+        ]}
         actions={
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="outline" size="sm" icon={Edit} onClick={() => openRequestModal(request)}>
-              Edit Specs
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={ArrowLeft}
+              onClick={() => router.push("/operations/transport")}
+            >
+              Back
             </Button>
-
-            <Link href="/warehouse/grn">
-              <Button variant="outline" size="sm" icon={Boxes} className="text-sky-400 border-sky-500/30 hover:bg-sky-500/10">
-                Receive at Warehouse (GRN)
-              </Button>
-            </Link>
-
-            <Link href="/operations/delivery">
-              <Button variant="outline" size="sm" icon={Truck} className="text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10">
-                Delivery Execution & POD
-              </Button>
-            </Link>
-
+            <Button variant="outline" size="sm" icon={Edit} onClick={() => openRequestModal(request)}>
+              Edit
+            </Button>
             {request.status === "Pending Assignment" && (
               <Button
                 variant="primary"
                 size="sm"
                 icon={UserCheck}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
                 onClick={() => openAssignModal(request)}
               >
                 Assign Vehicle & Driver
               </Button>
             )}
-
             {matchingTrip && (
               <>
                 <Button
                   variant="primary"
                   size="sm"
                   icon={Truck}
-                  className="bg-sky-600 hover:bg-sky-700 text-white"
                   onClick={() => openStatusModal(matchingTrip)}
                 >
                   Update Trip Status
                 </Button>
-
-                <Button variant="outline" size="sm" icon={Plus} onClick={() => openExpenseModal(matchingTrip)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={Plus}
+                  onClick={() => openExpenseModal(matchingTrip)}
+                >
                   Add Expense
                 </Button>
-
                 <Button
                   variant="outline"
                   size="sm"
                   icon={AlertTriangle}
-                  className="text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
                   onClick={() => openDelayModal(matchingTrip)}
                 >
                   Flag Delay
@@ -188,354 +219,418 @@ export default function TransportDetailPage() {
         }
       />
 
-      {/* Entity Context Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-sky-500/10 text-sky-400 shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Customer / Shipper</span>
-            <span className="font-bold text-slate-100 text-xs block">{request.customerName}</span>
-            <span className="text-[11px] text-slate-400">Cargo: {request.cargoWeightKg.toLocaleString()} KG</span>
-          </div>
-        </Card>
+      <Card className="p-4">
+        <ProgressIndicator steps={progressSteps} />
+      </Card>
 
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-blue-500/10 text-blue-400 shrink-0">
-            <Briefcase className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Operational Job</span>
-            <Link
-              href={`/operations/jobs/${request.jobId || request.jobNumber}`}
-              className="font-bold text-sky-400 hover:underline text-xs block"
-            >
-              {request.jobNumber}
-            </Link>
-            <span className="text-[11px] text-slate-400">Shipment: {request.shipmentNumber}</span>
-          </div>
-        </Card>
+      <Tabs
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "overview", label: "Overview", icon: Compass },
+          { id: "assignment", label: "Driver & Vehicle", icon: Truck },
+          {
+            id: "expenses",
+            label: "Expenses",
+            count: matchingTrip?.expenses.length || 0,
+            icon: DollarSign,
+          },
+          { id: "documents", label: "Documents", icon: FileText },
+          { id: "timeline", label: "Timeline", icon: MapPin },
+          {
+            id: "activities",
+            label: "Activity History",
+            count: matchingTrip?.activities.length || 0,
+            icon: History,
+          },
+        ]}
+      />
 
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
-            <ShieldCheck className="w-5 h-5" />
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="p-5 space-y-4">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Pickup & Delivery Route
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
+                <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 space-y-1.5">
+                  <span className="text-[12px] font-medium text-[#64748B] block">Pickup Location</span>
+                  <p className="font-semibold text-[#172033] dark:text-slate-100">
+                    {request.pickupLocation}
+                  </p>
+                  {request.pickupContactPerson && (
+                    <p className="text-[12px] text-[#64748B]">
+                      Contact: {request.pickupContactPerson}
+                    </p>
+                  )}
+                  <p className="text-[12px] font-mono text-[#2563EB] dark:text-blue-400 pt-1">
+                    Scheduled: {request.pickupDate} ({request.pickupTime})
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 space-y-1.5">
+                  <span className="text-[12px] font-medium text-[#64748B] block">
+                    Delivery Location
+                  </span>
+                  <p className="font-semibold text-[#172033] dark:text-slate-100">
+                    {request.destinationLocation}
+                  </p>
+                  {request.destinationContactPerson && (
+                    <p className="text-[12px] text-[#64748B]">
+                      Contact: {request.destinationContactPerson}
+                    </p>
+                  )}
+                  <p className="text-[12px] font-mono text-[#15803D] dark:text-emerald-400 pt-1">
+                    Expected Delivery: {request.expectedDeliveryDate}
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-5 space-y-4">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Cargo & Equipment Requirements
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[13px]">
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Cargo Description</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {request.cargoDescription}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Weight</span>
+                  <span className="font-mono font-medium text-[#172033] dark:text-slate-100">
+                    {request.cargoWeightKg.toLocaleString()} kg
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Vehicle Class</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {request.requiredVehicleType}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Min Capacity</span>
+                  <span className="font-mono font-medium text-[#172033] dark:text-slate-100">
+                    {request.requiredCapacityTonnes} T
+                  </span>
+                </div>
+              </div>
+
+              {request.specialInstructions && (
+                <div className="p-3 rounded-lg bg-[#FFFBEB] dark:bg-amber-950/20 border border-[#FDE68A] dark:border-amber-900 text-[13px] text-[#B45309] dark:text-amber-300">
+                  <strong>Instructions:</strong> {request.specialInstructions}
+                </div>
+              )}
+
+              {matchingTrip?.delayReason && (
+                <div className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-red-950/20 border border-[#FECACA] dark:border-red-900 text-[13px] text-[#B91C1C] dark:text-red-300">
+                  <strong>Delay Reported:</strong> {matchingTrip.delayReason}
+                </div>
+              )}
+            </Card>
           </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Customs Clearance</span>
-            {request.customsNumber ? (
-              <Link
-                href={`/operations/customs/${request.customsId || request.customsNumber}`}
-                className="font-bold text-emerald-400 hover:underline text-xs block"
-              >
-                {request.customsNumber} ({request.customsStatus})
+
+          <div className="space-y-6">
+            <Card className="p-5 space-y-3">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Linked Entities
+              </h2>
+              <div className="space-y-3 text-[13px]">
+                <div className="flex items-center justify-between py-2 border-b border-[#E2E8F0] dark:border-slate-800">
+                  <div>
+                    <span className="text-[12px] text-[#64748B] block">Operational Job</span>
+                    <Link
+                      href={`/operations/jobs/${request.jobId || request.jobNumber}`}
+                      className="font-mono font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                    >
+                      {request.jobNumber}
+                    </Link>
+                  </div>
+                  <Link href={`/operations/jobs/${request.jobId || request.jobNumber}`}>
+                    <Button variant="outline" size="xs">
+                      Open
+                    </Button>
+                  </Link>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Customer</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {request.customerName}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Shipment</span>
+                  <Link
+                    href={`/operations/shipments/${request.shipmentId}`}
+                    className="font-mono font-medium text-[#2563EB] dark:text-blue-400 hover:underline"
+                  >
+                    {request.shipmentNumber}
+                  </Link>
+                </div>
+                {request.customsNumber && (
+                  <div>
+                    <span className="text-[12px] text-[#64748B] block">Customs Release</span>
+                    <Link
+                      href={`/operations/customs/${request.customsId || request.customsNumber}`}
+                      className="font-mono font-medium text-[#15803D] dark:text-emerald-400 hover:underline"
+                    >
+                      {request.customsNumber} ({request.customsStatus})
+                    </Link>
+                  </div>
+                )}
+                {request.containerNumbers.length > 0 && (
+                  <div>
+                    <span className="text-[12px] text-[#64748B] block">Containers</span>
+                    <span className="font-mono text-[#172033] dark:text-slate-100">
+                      {request.containerNumbers.join(", ")}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            <Card className="p-5 space-y-2.5">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Handoff Links
+              </h2>
+              <Link href="/warehouse/grn" className="block">
+                <Button variant="outline" size="sm" className="w-full justify-start" icon={Boxes}>
+                  Receive at Warehouse (GRN)
+                </Button>
               </Link>
-            ) : (
-              <span className="text-slate-400 text-xs">Direct Inland Transport</span>
-            )}
-            <span className="text-[11px] text-slate-400">Operational Handoff Verified</span>
+              <Link href="/operations/delivery" className="block">
+                <Button variant="outline" size="sm" className="w-full justify-start" icon={Truck}>
+                  Delivery & POD Verification
+                </Button>
+              </Link>
+            </Card>
           </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-cyan-500/10 text-cyan-400 shrink-0">
-            <Boxes className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Containers Linked</span>
-            <span className="font-mono font-bold text-cyan-400 text-xs block">
-              {request.containerNumbers.join(", ") || "Container Load"}
-            </span>
-            <span className="text-[11px] text-slate-400">Equipment Verified</span>
-          </div>
-        </Card>
-      </div>
-
-      {/* Main Tabs Container */}
-      <Card className="p-0 overflow-hidden">
-        <div className="p-4 bg-slate-900/40 border-b border-slate-800">
-          <Tabs
-            tabs={[
-              { id: "overview", label: "Route & Transport Summary" },
-              { id: "assignment", label: "Vehicle & Driver Specs" },
-              { id: "expenses", label: "Expenses & Cost Summary", count: matchingTrip?.expenses.length || 0 },
-              { id: "documents", label: "Transport Documents" },
-              { id: "timeline", label: "Execution Milestone Timeline" },
-              { id: "activities", label: "Activity Audit Log", count: matchingTrip?.activities.length || 0 },
-            ]}
-            activeTab={activeTab}
-            onChange={setActiveTab}
-          />
         </div>
+      )}
 
-        <div className="p-6">
-          {/* TAB 1: OVERVIEW */}
-          {activeTab === "overview" && (
-            <div className="space-y-6 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* Route Box */}
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-3">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Transport Route & Schedule
-                  </h4>
-                  <div className="space-y-2">
-                    <div className="p-2.5 rounded bg-slate-900 border border-slate-800 space-y-0.5">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">PICKUP TERMINAL</span>
-                      <p className="font-bold text-slate-100 text-xs">{request.pickupLocation}</p>
-                      {request.pickupContactPerson && (
-                        <p className="text-slate-400 text-[10px]">Contact: {request.pickupContactPerson}</p>
-                      )}
-                      <span className="text-sky-400 text-[10px] font-mono font-bold block pt-1">
-                        Scheduled: {request.pickupDate} ({request.pickupTime})
-                      </span>
-                    </div>
+      {activeTab === "assignment" && (
+        <Card className="p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+              Assigned Vehicle, Driver & Carrier
+            </h2>
+            {request.status === "Pending Assignment" && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={UserCheck}
+                onClick={() => openAssignModal(request)}
+              >
+                Assign Now
+              </Button>
+            )}
+          </div>
 
-                    <div className="text-center text-slate-500 font-bold text-xs">↓</div>
-
-                    <div className="p-2.5 rounded bg-slate-900 border border-slate-800 space-y-0.5">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">DESTINATION WAREHOUSE</span>
-                      <p className="font-bold text-slate-100 text-xs">{request.destinationLocation}</p>
-                      {request.destinationContactPerson && (
-                        <p className="text-slate-400 text-[10px]">Contact: {request.destinationContactPerson}</p>
-                      )}
-                      <span className="text-emerald-400 text-[10px] font-mono font-bold block pt-1">
-                        Expected Delivery: {request.expectedDeliveryDate}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Cargo Specs */}
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Cargo & Requirement Specs
-                  </h4>
-                  <p className="text-slate-300"><strong>Cargo Description:</strong> {request.cargoDescription}</p>
-                  <p className="text-slate-300"><strong>Gross Cargo Weight:</strong> {request.cargoWeightKg.toLocaleString()} KG</p>
-                  <p className="text-slate-300"><strong>Required Vehicle Type:</strong> {request.requiredVehicleType}</p>
-                  <p className="text-slate-300"><strong>Required Capacity:</strong> {request.requiredCapacityTonnes} Tonnes</p>
-                  {request.specialInstructions && (
-                    <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px] mt-2">
-                      <strong>Special Instructions:</strong> {request.specialInstructions}
-                    </div>
-                  )}
-                </div>
-
-                {/* Execution Times */}
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Execution Milestones
-                  </h4>
-                  <p className="text-slate-300"><strong>Actual Pickup Time:</strong> {matchingTrip?.actualPickupTime || "Pending"}</p>
-                  <p className="text-slate-300"><strong>Actual Loaded Time:</strong> {matchingTrip?.actualLoadedTime || "Pending"}</p>
-                  <p className="text-slate-300"><strong>Actual Departure Time:</strong> {matchingTrip?.actualDepartureTime || "Pending"}</p>
-                  <p className="text-slate-300"><strong>Actual Arrival Time:</strong> {matchingTrip?.actualArrivalTime || "Pending"}</p>
-                  {matchingTrip?.delayReason && (
-                    <div className="p-2 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] mt-2">
-                      <strong>Delay Flag:</strong> {matchingTrip.delayReason}
-                    </div>
-                  )}
-                </div>
+          {request.assignedVehicleNumber ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[13px]">
+              <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 space-y-1.5">
+                <span className="text-[12px] text-[#64748B] block">Vehicle</span>
+                <p className="font-mono font-semibold text-[15px] text-[#172033] dark:text-slate-100">
+                  {request.assignedVehicleNumber}
+                </p>
+                <p className="text-[#64748B]">{request.requiredVehicleType}</p>
+              </div>
+              <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 space-y-1.5">
+                <span className="text-[12px] text-[#64748B] block">Driver</span>
+                <p className="font-semibold text-[15px] text-[#172033] dark:text-slate-100">
+                  {request.assignedDriverName}
+                </p>
+                <p className="text-[#64748B]">
+                  {matchingTrip?.driverPhone || "+91 98700 12345"} • HMV
+                </p>
+              </div>
+              <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 space-y-1.5">
+                <span className="text-[12px] text-[#64748B] block">Transport Vendor</span>
+                <p className="font-semibold text-[15px] text-[#172033] dark:text-slate-100">
+                  {request.assignedVendorName}
+                </p>
+                <p className="text-[#64748B] font-mono">{request.assignedVendorId}</p>
               </div>
             </div>
+          ) : (
+            <EmptyState
+              title="No vehicle or driver assigned"
+              description="Assign an available truck and commercial driver to dispatch this request."
+              actionLabel="Assign Vehicle & Driver"
+              onAction={() => openAssignModal(request)}
+            />
           )}
+        </Card>
+      )}
 
-          {/* TAB 2: VEHICLE & DRIVER */}
-          {activeTab === "assignment" && (
-            <div className="space-y-4 text-xs">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <h4 className="font-bold text-sm text-slate-100">Assigned Vehicle, Driver & Carrier Fleet</h4>
-                {request.status === "Pending Assignment" && (
-                  <Button variant="primary" size="xs" icon={UserCheck} onClick={() => openAssignModal(request)}>
-                    Assign Now
-                  </Button>
-                )}
+      {activeTab === "expenses" && (
+        <Card className="p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+              Trip Expenses & Cost Summary
+            </h2>
+            {matchingTrip && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={Plus}
+                onClick={() => openExpenseModal(matchingTrip)}
+              >
+                Add Expense
+              </Button>
+            )}
+          </div>
+
+          {matchingTrip ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40">
+                  <span className="text-[12px] text-[#64748B] block">Estimated Cost</span>
+                  <span className="text-[18px] font-semibold font-mono text-[#172033] dark:text-slate-100">
+                    {matchingTrip.currency} {matchingTrip.estimatedCost.toLocaleString()}
+                  </span>
+                </div>
+                <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40">
+                  <span className="text-[12px] text-[#64748B] block">Actual Cost</span>
+                  <span className="text-[18px] font-semibold font-mono text-[#172033] dark:text-slate-100">
+                    {matchingTrip.currency} {matchingTrip.actualCost.toLocaleString()}
+                  </span>
+                </div>
+                <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40">
+                  <span className="text-[12px] text-[#64748B] block">Variance</span>
+                  <span
+                    className={`text-[18px] font-semibold font-mono ${
+                      matchingTrip.actualCost > matchingTrip.estimatedCost
+                        ? "text-[#B45309]"
+                        : "text-[#15803D]"
+                    }`}
+                  >
+                    {matchingTrip.currency}{" "}
+                    {(matchingTrip.actualCost - matchingTrip.estimatedCost).toLocaleString()}
+                  </span>
+                </div>
               </div>
 
-              {request.assignedVehicleNumber ? (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                    <h5 className="font-bold text-sky-400 text-xs border-b border-slate-800 pb-1">Vehicle Details</h5>
-                    <p className="text-slate-200 font-mono font-bold text-sm">{request.assignedVehicleNumber}</p>
-                    <p className="text-slate-300"><strong>Vehicle Type:</strong> {request.requiredVehicleType}</p>
-                    <p className="text-slate-300"><strong>Carrier Vendor:</strong> {request.assignedVendorName}</p>
-                  </div>
-
-                  <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                    <h5 className="font-bold text-emerald-400 text-xs border-b border-slate-800 pb-1">Driver Details</h5>
-                    <p className="text-slate-200 font-bold text-sm">{request.assignedDriverName}</p>
-                    <p className="text-slate-300"><strong>Driver Phone:</strong> {matchingTrip?.driverPhone || "+91 98700 12345"}</p>
-                    <p className="text-slate-300"><strong>License Type:</strong> Heavy Motor Vehicle (HMV)</p>
-                  </div>
-
-                  <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                    <h5 className="font-bold text-slate-200 text-xs border-b border-slate-800 pb-1">Carrier Vendor</h5>
-                    <p className="text-slate-200 font-bold">{request.assignedVendorName}</p>
-                    <p className="text-slate-300"><strong>Vendor ID:</strong> {request.assignedVendorId}</p>
-                    <p className="text-slate-300"><strong>Contract Status:</strong> Preferred Haulage Partner</p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-slate-400 py-4 italic">No vehicle or driver assigned yet.</p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: EXPENSES */}
-          {activeTab === "expenses" && (
-            <div className="space-y-4 text-xs">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <h4 className="font-bold text-sm text-slate-100">Transport Expenses & Cost Variance</h4>
-                {matchingTrip && (
-                  <Button variant="outline" size="xs" icon={Plus} onClick={() => openExpenseModal(matchingTrip)}>
-                    Add Expense Record
-                  </Button>
-                )}
-              </div>
-
-              {matchingTrip ? (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-lg border border-slate-800 bg-slate-900/60 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">ESTIMATED TRIP COST</span>
-                      <span className="text-base font-extrabold font-mono text-slate-200">
-                        {matchingTrip.currency} {matchingTrip.estimatedCost.toLocaleString()}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">ACTUAL COST TO DATE</span>
-                      <span className="text-base font-extrabold font-mono text-emerald-400">
-                        {matchingTrip.currency} {matchingTrip.actualCost.toLocaleString()}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">VARIANCE</span>
-                      <span
-                        className={`text-base font-extrabold font-mono ${
-                          matchingTrip.actualCost > matchingTrip.estimatedCost ? "text-amber-400" : "text-emerald-400"
-                        }`}
-                      >
-                        {matchingTrip.currency}{" "}
-                        {(matchingTrip.actualCost - matchingTrip.estimatedCost).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  {matchingTrip.expenses.length > 0 ? (
-                    <div className="space-y-2">
-                      {matchingTrip.expenses.map((exp) => (
-                        <div key={exp.id} className="p-3 rounded-lg border border-slate-800 bg-slate-950/40 flex items-center justify-between">
-                          <div>
-                            <span className="font-bold text-slate-200 text-xs block">{exp.category}</span>
-                            <span className="text-slate-400 text-[11px]">{exp.description}</span>
-                            <span className="text-slate-500 text-[10px] block">By {exp.createdBy} on {exp.expenseDate}</span>
-                          </div>
-                          <span className="font-mono font-extrabold text-emerald-400 text-sm">
-                            {exp.currency} {exp.amount.toLocaleString()}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-slate-400 py-2 italic">No transport expenses recorded for this trip.</p>
-                  )}
-                </div>
-              ) : (
-                <p className="text-slate-400 py-4 italic">Assign vehicle to initialize trip cost accounting.</p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 4: DOCUMENTS */}
-          {activeTab === "documents" && (
-            <div className="space-y-4 text-xs">
-              <DocumentCompletenessWidget jobId={request.jobId} />
-            </div>
-          )}
-
-          {/* TAB 5: TIMELINE */}
-          {activeTab === "timeline" && (
-            <div className="space-y-4 text-xs">
-              <h4 className="font-bold text-sm text-slate-100 border-b border-slate-800 pb-2">
-                Transport Execution Milestone Timeline
-              </h4>
-
-              {matchingTrip ? (
-                <Timeline
-                  events={matchingTrip.milestones.map((m) => ({
-                    id: m.id,
-                    title: m.title,
-                    description: m.completedBy ? `Completed by ${m.completedBy}` : "Pending milestone",
-                    timestamp: m.timestamp || "Pending",
-                    completed: m.status === "Completed",
-                  }))}
-                />
-              ) : (
-                <p className="text-slate-400 py-4 italic">Timeline available after trip dispatch.</p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 6: ACTIVITIES */}
-          {activeTab === "activities" && (
-            <div className="space-y-4 text-xs">
-              <h4 className="font-bold text-sm text-slate-100 border-b border-slate-800 pb-2">
-                Audit Trail & History Log
-              </h4>
-
-              {matchingTrip?.activities.length ? (
-                <div className="space-y-2">
-                  {matchingTrip.activities.map((act) => (
-                    <div key={act.id} className="p-3 rounded-lg border border-slate-800 bg-slate-950/40 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-sky-400">{act.title}</span>
-                        <span className="text-[10px] text-slate-400">{act.timestamp}</span>
+              {matchingTrip.expenses.length > 0 ? (
+                <div className="divide-y divide-[#E2E8F0] dark:divide-slate-800 border border-[#E2E8F0] dark:border-slate-800 rounded-lg">
+                  {matchingTrip.expenses.map((exp) => (
+                    <div
+                      key={exp.id}
+                      className="p-3.5 flex items-center justify-between gap-4 text-[13px]"
+                    >
+                      <div>
+                        <p className="font-medium text-[#172033] dark:text-slate-100">
+                          {exp.category}
+                        </p>
+                        <p className="text-[12px] text-[#64748B]">{exp.description}</p>
+                        <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                          By {exp.createdBy} on {exp.expenseDate}
+                        </p>
                       </div>
-                      <p className="text-slate-300 text-[11px]">{act.description}</p>
-                      <span className="text-[10px] text-slate-500 block">By: {act.performedBy}</span>
+                      <span className="font-mono font-semibold text-[#172033] dark:text-slate-100 shrink-0">
+                        {exp.currency} {exp.amount.toLocaleString()}
+                      </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-slate-400 py-4 italic">No activity logs recorded.</p>
+                <EmptyState
+                  title="No expenses recorded"
+                  description="Log fuel, toll, parking, or driver allowance expenses for this trip."
+                  actionLabel="Add Expense"
+                  onAction={() => openExpenseModal(matchingTrip)}
+                />
               )}
             </div>
+          ) : (
+            <EmptyState
+              title="Trip not yet dispatched"
+              description="Assign a vehicle and driver first to track trip expenses."
+              actionLabel="Assign Vehicle"
+              onAction={() => openAssignModal(request)}
+            />
           )}
-        </div>
-      </Card>
+        </Card>
+      )}
 
-      {/* Modals */}
+      {activeTab === "documents" && <DocumentCompletenessWidget jobId={request.jobId} />}
+
+      {activeTab === "timeline" && (
+        <Card className="p-5 space-y-4">
+          <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+            Trip Execution Milestones
+          </h2>
+          {matchingTrip ? (
+            <Timeline
+              events={matchingTrip.milestones.map((m) => ({
+                id: m.id,
+                title: m.title,
+                description: m.completedBy ? `Completed by ${m.completedBy}` : "Pending",
+                timestamp: m.timestamp || "Scheduled",
+                completed: m.status === "Completed",
+              }))}
+            />
+          ) : (
+            <EmptyState
+              title="No trip timeline available"
+              description="Timeline milestones are initialized once the vehicle is dispatched."
+            />
+          )}
+        </Card>
+      )}
+
+      {activeTab === "activities" && (
+        <Card className="p-5 space-y-4">
+          <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+            Activity History
+          </h2>
+          {matchingTrip?.activities.length ? (
+            <Timeline
+              events={matchingTrip.activities.map((act) => ({
+                id: act.id,
+                title: act.title,
+                description: `${act.description} (by ${act.performedBy})`,
+                timestamp: act.timestamp,
+                completed: true,
+              }))}
+            />
+          ) : (
+            <EmptyState
+              title="No activity recorded"
+              description="Status changes, delays, and expense events will appear here."
+            />
+          )}
+        </Card>
+      )}
+
       <TransportRequestModal
         isOpen={isRequestModalOpen}
         onClose={closeRequestModal}
         request={selectedRequest}
       />
-
       <AssignTransportModal
         isOpen={isAssignModalOpen}
         onClose={closeAssignModal}
         request={selectedRequest}
       />
-
       <TransportStatusModal
         isOpen={isStatusModalOpen}
         onClose={closeStatusModal}
         trip={selectedTrip}
       />
-
       <TransportDelayModal
         isOpen={isDelayModalOpen}
         onClose={closeDelayModal}
         trip={selectedTrip}
       />
-
       <TransportExpenseModal
         isOpen={isExpenseModalOpen}
         onClose={closeExpenseModal}
         trip={selectedTrip}
       />
-    </div>
+    </PageContainer>
   );
 }

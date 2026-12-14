@@ -78,6 +78,14 @@ FLOQ is constructed using a modern, domain-driven decoupled architecture optimiz
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
+### UI/UX Design System & Dual-Theme Architecture
+
+FLOQ implements a neutral-first, task-oriented enterprise UI system engineered for clarity across **Light Mode** (`#F8FAFC` canvas / `#FFFFFF` surfaces / `#172033` primary ink) and **Dark Mode** (`#0F172A` canvas / `#111827` surfaces / `#F8FAFC` primary ink), anchored on `#2563EB` (Light) and `#60A5FA` (Dark) accents:
+
+- **Unified Page Anatomy**: Every operational and commercial view follows a predictable hierarchy (`PageContainer`, `PageHeader`, concise summary metrics, `FilterBar` / `SearchInput`, sortable/paginated `DataTable`, and consistent `EmptyState` / `LoadingState` / `ErrorState`).
+- **Centralized Semantic Tokens & Zero-Flash Theme Persistence**: Theme tokens live in `src/app/globals.css` with explicit `color-scheme` support, instant pre-paint theme hydration in `src/app/layout.tsx`, persistent `localStorage` (`floq-theme`) state via `useAppStore`, and theme-synchronized `Sonner` toasts and Recharts tooltips/axes (`interval={0}` category rendering).
+- **Accessibility & Interaction Consistency**: WCAG 2.2 AA contrast targets (`>= 4.5:1` readable text, semantic icons + labels rather than color-only status indicators), visible focus rings, consistent hover/active/disabled states on tables, tabs, selects, and modals, plus mobile-friendly drawers and POD capture forms.
+
 ---
 
 ## 2. End-to-End Operational Lifecycle & Data Flow
@@ -178,8 +186,9 @@ erDiagram
 - **Route**: `/` (`src/app/page.tsx`)
 - **Key Capabilities**:
   - Live metric aggregations: Active Operational Jobs, In-Transit Trips, Declarations Under Customs Assessment, Pending GRNs, Unverified PODs, and Delivered Consignments.
-  - Interactive Recharts visual distribution comparing workload counts across all operational divisions.
-  - Real-time **Master Active Operations Table** displaying live jobs, customer entities, modes, origins/destinations, operational statuses, and direct deep links.
+  - **Attention Required Queue**: Prioritized actionable items covering pending customs clearances, unverified trade documents, unassigned haulage requests, pending GRNs, and unverified PODs with direct drill-down links.
+  - Interactive Recharts **Operational Volume** visualization comparing active record counts across execution stages (`Jobs`, `Shipments`, `Customs`, `Transport`, `GRNs`, `Deliveries`) with theme-aware tooltips.
+  - Real-time **Recent Operational Activity** table displaying live jobs, customer entities, modes, origins/destinations, operational statuses, and direct deep links.
   - Quick action launchpad for immediate creation of Jobs, Shipments, Bookings, Declarations, Transport dispatches, and Warehouse GRNs.
 
 ### 4.2 CRM & Commercial Sales
@@ -465,7 +474,7 @@ logistics-management-system/
     │       └── templates/            # Standard shipping & customs templates
     ├── components/                   # Reusable UI & Domain Components
     │   ├── layout/                   # AppShell, Collapsible Sidebar, Topbar
-    │   ├── ui/                       # 26+ Accessible Radix-powered UI primitives
+    │   ├── ui/                       # 30+ Accessible UI primitives (PageContainer, PageHeader, FilterBar, MetricCard, DataTable, ProgressIndicator, etc.)
     │   ├── shared/                   # Global Search modal (Cmd/Ctrl + K)
     │   ├── customs/                  # Filing, Duty, Examination & Query modals
     │   ├── delivery/                 # POD capture, Signature pad & Delivery modals

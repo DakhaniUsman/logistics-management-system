@@ -12,29 +12,29 @@ interface ErrorStateProps {
 
 export function ErrorState({
   title = "Failed to load data",
-  message = "An error occurred while fetching operational records. Please check your connectivity and try again.",
+  message = "An error occurred while loading operational records. Please try again.",
   onRetry,
   className,
 }: ErrorStateProps) {
   return (
     <div
       className={cn(
-        "logistics-card p-8 text-center flex flex-col items-center justify-center my-4 border-rose-200 dark:border-rose-900/50 bg-rose-50/20 dark:bg-rose-950/10",
+        "bg-white dark:bg-slate-900 border border-[#FECACA] dark:border-rose-900/50 rounded-lg p-8 text-center flex flex-col items-center justify-center",
         className
       )}
     >
-      <div className="w-12 h-12 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center mb-3">
-        <AlertOctagon className="w-6 h-6" />
+      <div className="w-11 h-11 rounded-full bg-[#FEF2F2] dark:bg-rose-950/60 text-[#B91C1C] flex items-center justify-center mb-3">
+        <AlertOctagon className="w-5 h-5" />
       </div>
-      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+      <h3 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
         {title}
       </h3>
-      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mt-1 mb-5">
+      <p className="text-[13px] text-[#64748B] dark:text-slate-400 max-w-md mt-1 mb-5">
         {message}
       </p>
       {onRetry && (
         <Button variant="outline" size="sm" icon={RefreshCw} onClick={onRetry}>
-          Retry Action
+          Retry
         </Button>
       )}
     </div>

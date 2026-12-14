@@ -1,16 +1,22 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Tabs } from "@/components/ui/tabs";
 import { Timeline } from "@/components/ui/timeline";
-import { useDeliveryStore } from "@/store/use-delivery-store";
-import { Delivery, ProofOfDelivery } from "@/types/delivery";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ProgressIndicator } from "@/components/ui/progress-indicator";
 import { DocumentCompletenessWidget } from "@/components/documents/document-completeness-widget";
+import { Delivery, ProofOfDelivery } from "@/types/delivery";
+import { useDeliveryStore } from "@/store/use-delivery-store";
 import { CreateDeliveryModal } from "@/components/delivery/create-delivery-modal";
 import { DeliveryStatusModal } from "@/components/delivery/delivery-status-modal";
 import { PodCaptureModal } from "@/components/delivery/pod-capture-modal";
@@ -18,54 +24,46 @@ import { PodVerifyModal } from "@/components/delivery/pod-verify-modal";
 import { DeliveryDelayModal } from "@/components/delivery/delivery-delay-modal";
 import { DeliveryFailureModal } from "@/components/delivery/delivery-failure-modal";
 import {
-  Truck,
-  UserCheck,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
   ArrowLeft,
-  Edit,
-  Building2,
-  Briefcase,
-  Ship,
-  Boxes,
-  MapPin,
+  Truck,
   FileCheck,
   ShieldCheck,
+  AlertTriangle,
   AlertOctagon,
+  Edit,
   PenTool,
-  ExternalLink,
+  FileText,
+  History,
+  MapPin,
 } from "lucide-react";
-import Link from "next/link";
-import { toast } from "sonner";
 
 export default function DeliveryDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const delId = (params.id as string) || "DEL-2026-00125";
+  const delId = params.id as string;
 
   const {
     deliveries,
     pods,
     getDeliveryById,
     getPODByDeliveryId,
-    openCreateModal,
-    openStatusModal,
-    openPodCaptureModal,
-    openPodVerifyModal,
-    openDelayModal,
-    openFailureModal,
     isCreateModalOpen,
+    openCreateModal,
     closeCreateModal,
     isStatusModalOpen,
+    openStatusModal,
     closeStatusModal,
     isPodCaptureModalOpen,
+    openPodCaptureModal,
     closePodCaptureModal,
     isPodVerifyModalOpen,
+    openPodVerifyModal,
     closePodVerifyModal,
     isDelayModalOpen,
+    openDelayModal,
     closeDelayModal,
     isFailureModalOpen,
+    openFailureModal,
     closeFailureModal,
     selectedDelivery,
     selectedPOD,
@@ -73,68 +71,124 @@ export default function DeliveryDetailPage() {
 
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   const [pod, setPod] = useState<ProofOfDelivery | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
-    async function loadData() {
-      const foundDel = await getDeliveryById(delId);
-      if (foundDel) {
-        setDelivery(foundDel);
-        const foundPOD = await getPODByDeliveryId(foundDel.id);
-        setPod(foundPOD);
-      } else if (deliveries.length > 0) {
-        setDelivery(deliveries[0]);
-        const p = await getPODByDeliveryId(deliveries[0].id);
+    const loadData = async () => {
+      const d = await getDeliveryById(delId);
+      setDelivery(d);
+      if (d) {
+        const p = await getPODByDeliveryId(d.id);
         setPod(p);
       }
-    }
+      setIsLoaded(true);
+    };
     loadData();
-  }, [delId, deliveries, getDeliveryById, getPODByDeliveryId]);
+  }, [delId, deliveries, pods, getDeliveryById, getPODByDeliveryId]);
+
+  const progressSteps = useMemo(() => {
+    const s = delivery?.status || "Pending";
+    const out = [
+      "Out for Delivery",
+      "Arriving",
+      "Arrived",
+      "Unloading",
+      "Delivered",
+      "POD Pending",
+      "POD Verified",
+      "Completed",
+    ].includes(s);
+    const delivered = ["Delivered", "POD Pending", "POD Verified", "Completed"].includes(s);
+    const completed = s === "Completed" || s === "POD Verified";
+    return [
+      {
+        id: "dispatch",
+        label: "Assigned & Scheduled",
+        status: out ? ("completed" as const) : ("current" as const),
+      },
+      {
+        id: "out",
+        label: s === "Failed" ? "Failed Attempt" : s === "Delayed" ? "Delayed" : "Out for Delivery",
+        status: delivered
+          ? ("completed" as const)
+          : out
+          ? ("current" as const)
+          : ("upcoming" as const),
+      },
+      {
+        id: "pod",
+        label: "Delivered / POD Pending",
+        status: completed
+          ? ("completed" as const)
+          : delivered
+          ? ("current" as const)
+          : ("upcoming" as const),
+      },
+      {
+        id: "completed",
+        label: "Completed",
+        status: completed ? ("completed" as const) : ("upcoming" as const),
+      },
+    ];
+  }, [delivery?.status]);
+
+  if (!isLoaded) {
+    return (
+      <PageContainer>
+        <LoadingState message="Loading delivery details..." />
+      </PageContainer>
+    );
+  }
 
   if (!delivery) {
     return (
-      <div className="p-8 text-center text-slate-400 text-xs">
-        <p>Loading delivery order details...</p>
-      </div>
+      <PageContainer>
+        <EmptyState
+          title="Delivery not found"
+          description={`Delivery order "${delId}" could not be found.`}
+          actionLabel="Back to Delivery"
+          onAction={() => router.push("/operations/delivery")}
+        />
+      </PageContainer>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
-      {/* Back Button */}
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="xs" icon={ArrowLeft} onClick={() => router.push("/operations/delivery")}>
-          Back to Delivery Dashboard
-        </Button>
-      </div>
-
-      {/* Page Header */}
+    <PageContainer>
       <PageHeader
-        title={`${delivery.deliveryNumber}: Customer Delivery Order`}
-        subtitle={`Destination: ${delivery.deliveryCity}, ${delivery.deliveryState} • Recipient: ${delivery.deliveryContactPerson}`}
-        breadcrumbs={[
-          { label: "Operations", href: "/operations/jobs" },
-          { label: "Delivery Execution", href: "/operations/delivery" },
-          { label: delivery.deliveryNumber },
-        ]}
+        title={`${delivery.deliveryNumber} • ${delivery.customerName}`}
+        subtitle={`${delivery.deliveryAddress}, ${delivery.deliveryCity} (${delivery.scheduledDate})`}
         statusBadge={
           <div className="flex items-center gap-2">
             <StatusBadge status={delivery.status} />
-            <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                delivery.podStatus === "Verified"
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                  : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-              }`}
-            >
+            <Badge variant={delivery.podStatus === "Verified" ? "success" : "warning"}>
               POD: {delivery.podStatus || "Pending"}
-            </span>
+            </Badge>
           </div>
         }
+        breadcrumbs={[
+          { label: "Operations", href: "/operations/jobs" },
+          { label: "Delivery & POD", href: "/operations/delivery" },
+          { label: delivery.deliveryNumber },
+        ]}
         actions={
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="outline" size="sm" icon={Edit} onClick={() => openCreateModal(delivery)}>
-              Edit Specs
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={ArrowLeft}
+              onClick={() => router.push("/operations/delivery")}
+            >
+              Back
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={Edit}
+              onClick={() => openCreateModal(delivery)}
+            >
+              Edit
             </Button>
 
             {delivery.status !== "Completed" && delivery.status !== "Delivered" && (
@@ -142,10 +196,9 @@ export default function DeliveryDetailPage() {
                 variant="primary"
                 size="sm"
                 icon={Truck}
-                className="bg-sky-600 hover:bg-sky-700 text-white"
                 onClick={() => openStatusModal(delivery)}
               >
-                Update Milestone
+                Update Status
               </Button>
             )}
 
@@ -154,10 +207,9 @@ export default function DeliveryDetailPage() {
                 variant="primary"
                 size="sm"
                 icon={FileCheck}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
                 onClick={() => openPodCaptureModal(delivery)}
               >
-                Capture POD Signature
+                Capture POD
               </Button>
             )}
 
@@ -166,10 +218,9 @@ export default function DeliveryDetailPage() {
                 variant="primary"
                 size="sm"
                 icon={ShieldCheck}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
                 onClick={() => openPodVerifyModal(pod)}
               >
-                Verify POD Document
+                Verify POD
               </Button>
             )}
 
@@ -177,7 +228,6 @@ export default function DeliveryDetailPage() {
               variant="outline"
               size="sm"
               icon={AlertTriangle}
-              className="text-amber-400 border-amber-500/30 hover:bg-amber-500/10"
               onClick={() => openDelayModal(delivery)}
             >
               Flag Delay
@@ -187,248 +237,329 @@ export default function DeliveryDetailPage() {
               variant="outline"
               size="sm"
               icon={AlertOctagon}
-              className="text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
               onClick={() => openFailureModal(delivery)}
             >
-              Record Failure
+              Failure / Reschedule
             </Button>
           </div>
         }
       />
 
-      {/* Context Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-sky-500/10 text-sky-400 shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Customer / Recipient</span>
-            <span className="font-bold text-slate-100 text-xs block">{delivery.customerName}</span>
-            <span className="text-[11px] text-slate-400">Contact: {delivery.deliveryContactPerson}</span>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-blue-500/10 text-blue-400 shrink-0">
-            <Briefcase className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Operational Job</span>
-            <Link
-              href={`/operations/jobs/${delivery.jobId || delivery.jobNumber}`}
-              className="font-bold text-sky-400 hover:underline text-xs block"
-            >
-              {delivery.jobNumber}
-            </Link>
-            <span className="text-[11px] text-slate-400">Shipment: {delivery.shipmentNumber}</span>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
-            <Truck className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Carrier Vehicle & Driver</span>
-            <Link
-              href={`/operations/transport/${delivery.transportRequestId || "TR-2026-00125"}`}
-              className="font-bold text-emerald-400 hover:underline text-xs block"
-            >
-              {delivery.vehicleNumber || "MH 04 AB 1234"}
-            </Link>
-            <span className="text-[11px] text-slate-400">Driver: {delivery.driverName}</span>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-purple-500/10 text-purple-400 shrink-0">
-            <Boxes className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Warehouse Handoff</span>
-            <span className="font-mono font-bold text-purple-300 text-xs block">
-              {delivery.dispatchNumber || "DSP-2026-00125"}
-            </span>
-            <span className="text-[11px] text-slate-400">Warehouse: {delivery.warehouseName || "Bhiwandi Central"}</span>
-          </div>
-        </Card>
-      </div>
-
-      {/* Main Tabs */}
-      <Card className="p-0 overflow-hidden">
-        <div className="p-4 bg-slate-900/40 border-b border-slate-800">
-          <Tabs
-            tabs={[
-              { id: "overview", label: "Destination & Schedule" },
-              { id: "pod", label: "Proof of Delivery (POD)", count: pod ? 1 : 0 },
-              { id: "documents", label: "Delivery Documents" },
-              { id: "timeline", label: "Execution Timeline" },
-              { id: "activities", label: "Activity Audit Log", count: delivery.activities.length },
-            ]}
-            activeTab={activeTab}
-            onChange={setActiveTab}
-          />
-        </div>
-
-        <div className="p-6">
-          {/* TAB 1: OVERVIEW */}
-          {activeTab === "overview" && (
-            <div className="space-y-6 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* Destination */}
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Destination & Recipient
-                  </h4>
-                  <p className="text-slate-300"><strong>Address:</strong> {delivery.deliveryAddress}</p>
-                  <p className="text-slate-300"><strong>City/State:</strong> {delivery.deliveryCity}, {delivery.deliveryState}</p>
-                  <p className="text-slate-300"><strong>Contact Person:</strong> {delivery.deliveryContactPerson}</p>
-                  <p className="text-slate-300"><strong>Contact Phone:</strong> {delivery.deliveryContactPhone}</p>
-                  {delivery.deliveryInstructions && (
-                    <div className="p-2 rounded bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[11px] mt-2">
-                      <strong>Instructions:</strong> {delivery.deliveryInstructions}
-                    </div>
-                  )}
-                </div>
-
-                {/* Schedule */}
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Delivery Schedule & Window
-                  </h4>
-                  <p className="text-slate-300"><strong>Scheduled Date:</strong> {delivery.scheduledDate}</p>
-                  <p className="text-slate-300"><strong>Time Window:</strong> {delivery.scheduledTimeWindow}</p>
-                  <p className="text-slate-300"><strong>Expected Arrival:</strong> {delivery.expectedArrival}</p>
-                  <p className="text-slate-300"><strong>Actual Arrival:</strong> {delivery.actualArrival || "Pending"}</p>
-                  <p className="text-slate-300"><strong>Actual Delivered:</strong> {delivery.actualDelivered || "Pending"}</p>
-                </div>
-
-                {/* Cargo */}
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Cargo & Package Specs
-                  </h4>
-                  <p className="text-slate-300"><strong>Cargo Description:</strong> {delivery.cargoDescription}</p>
-                  <p className="text-slate-300"><strong>Gross Weight:</strong> {delivery.cargoWeightKg.toLocaleString()} KG</p>
-                  <p className="text-slate-300"><strong>Package Count:</strong> {delivery.packageCount} Units</p>
-                  <p className="text-slate-300"><strong>Attempt Number:</strong> Attempt {delivery.attemptNumber}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: POD */}
-          {activeTab === "pod" && (
-            <div className="space-y-4 text-xs">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <h4 className="font-bold text-sm text-slate-100">Proof of Delivery (POD) Documentation</h4>
-                {delivery.status === "Delivered" && !pod && (
-                  <Button variant="primary" size="xs" icon={FileCheck} onClick={() => openPodCaptureModal(delivery)}>
-                    Capture POD Signature
-                  </Button>
-                )}
-              </div>
-
-              {pod ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                    <h5 className="font-bold text-emerald-400 text-xs border-b border-slate-800 pb-1">
-                      Recipient & Sign-Off Details
-                    </h5>
-                    <p className="text-slate-200"><strong>POD Number:</strong> <span className="font-mono font-bold text-sky-400">{pod.podNumber}</span></p>
-                    <p className="text-slate-300"><strong>Recipient Name:</strong> {pod.recipientName}</p>
-                    <p className="text-slate-300"><strong>Designation:</strong> {pod.recipientDesignation}</p>
-                    <p className="text-slate-300"><strong>Received Date & Time:</strong> {pod.receivedDate} ({pod.receivedTime})</p>
-                    <p className="text-slate-300"><strong>Cargo Condition:</strong> <span className="text-emerald-400 font-bold">{pod.condition}</span></p>
-                  </div>
-
-                  <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                    <h5 className="font-bold text-sky-400 text-xs border-b border-slate-800 pb-1">
-                      Digital Signature & Document Ref
-                    </h5>
-                    <div className="p-3 rounded bg-slate-900 border border-slate-800 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <PenTool className="w-4 h-4 text-sky-400" />
-                        <span className="font-mono text-slate-200 text-xs">E-Signature Validated</span>
-                      </div>
-                      <span className="text-[10px] text-emerald-400 font-bold">✓ Captured</span>
-                    </div>
-                    <p className="text-slate-300 pt-1">
-                      <strong>Document Ref:</strong>{" "}
-                      <span className="font-mono text-amber-300">{pod.documentNumber || `${pod.podNumber}.pdf`}</span>
-                    </p>
-                    <p className="text-slate-300"><strong>Verified By:</strong> {pod.verifiedBy || "Pending Operations Approval"}</p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-slate-400 py-4 italic">No Proof of Delivery (POD) captured yet.</p>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: DOCUMENTS */}
-          {activeTab === "documents" && (
-            <div className="space-y-4 text-xs">
-              <DocumentCompletenessWidget jobId={delivery.jobId} />
-            </div>
-          )}
-
-          {/* TAB 4: TIMELINE */}
-          {activeTab === "timeline" && (
-            <div className="space-y-4 text-xs">
-              <h4 className="font-bold text-sm text-slate-100 border-b border-slate-800 pb-2">
-                Delivery Milestone Execution Timeline
-              </h4>
-
-              <Timeline
-                events={delivery.milestones.map((m) => ({
-                  id: m.id,
-                  title: m.title,
-                  description: m.timestamp ? `Completed at ${m.timestamp}` : "Pending milestone",
-                  timestamp: m.timestamp || "Pending",
-                  completed: m.status === "Completed",
-                }))}
-              />
-            </div>
-          )}
-
-          {/* TAB 5: ACTIVITIES */}
-          {activeTab === "activities" && (
-            <div className="space-y-4 text-xs">
-              <h4 className="font-bold text-sm text-slate-100 border-b border-slate-800 pb-2">
-                Audit Trail & History Log
-              </h4>
-
-              <div className="space-y-2">
-                {delivery.activities.map((act) => (
-                  <div key={act.id} className="p-3 rounded-lg border border-slate-800 bg-slate-950/40 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-sky-400">{act.title}</span>
-                      <span className="text-[10px] text-slate-400">{act.timestamp}</span>
-                    </div>
-                    <p className="text-slate-300 text-[11px]">{act.description}</p>
-                    <span className="text-[10px] text-slate-500 block">By: {act.performedBy}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+      <Card className="p-4">
+        <ProgressIndicator steps={progressSteps} />
       </Card>
 
-      {/* Modals */}
-      <CreateDeliveryModal isOpen={isCreateModalOpen} onClose={closeCreateModal} delivery={selectedDelivery} />
+      <Tabs
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "overview", label: "Overview", icon: MapPin },
+          { id: "pod", label: "Proof of Delivery", count: pod ? 1 : 0, icon: PenTool },
+          { id: "documents", label: "Documents", icon: FileText },
+          { id: "timeline", label: "Timeline", icon: Truck },
+          {
+            id: "activities",
+            label: "Activity History",
+            count: delivery.activities.length,
+            icon: History,
+          },
+        ]}
+      />
 
-      <DeliveryStatusModal isOpen={isStatusModalOpen} onClose={closeStatusModal} delivery={selectedDelivery} />
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="p-5 space-y-4">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Recipient & Destination Details
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[13px]">
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Recipient Name</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {delivery.deliveryContactPerson}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Recipient Phone</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {delivery.deliveryContactPhone}
+                  </span>
+                </div>
+                <div className="sm:col-span-2">
+                  <span className="text-[12px] text-[#64748B] block">Delivery Address</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {delivery.deliveryAddress}, {delivery.deliveryCity}, {delivery.deliveryState}
+                  </span>
+                </div>
+              </div>
 
-      <PodCaptureModal isOpen={isPodCaptureModalOpen} onClose={closePodCaptureModal} delivery={selectedDelivery} />
+              {delivery.deliveryInstructions && (
+                <div className="p-3 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/30 border border-[#BFDBFE] dark:border-blue-900 text-[13px] text-[#1D4ED8] dark:text-blue-300">
+                  <strong>Instructions:</strong> {delivery.deliveryInstructions}
+                </div>
+              )}
+            </Card>
 
-      <PodVerifyModal isOpen={isPodVerifyModalOpen} onClose={closePodVerifyModal} pod={selectedPOD} />
+            <Card className="p-5 space-y-4">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Schedule & Cargo Handover
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-[13px]">
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Scheduled Date</span>
+                  <span className="font-mono font-medium text-[#172033] dark:text-slate-100">
+                    {delivery.scheduledDate}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Time Window</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {delivery.scheduledTimeWindow}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Attempt #</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    Attempt {delivery.attemptNumber}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Cargo</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {delivery.cargoDescription}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Packages / Weight</span>
+                  <span className="font-mono font-medium text-[#172033] dark:text-slate-100">
+                    {delivery.packageCount} units • {delivery.cargoWeightKg.toLocaleString()} kg
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Delivered At</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {delivery.actualDelivered || "Pending"}
+                  </span>
+                </div>
+              </div>
+            </Card>
+          </div>
 
-      <DeliveryDelayModal isOpen={isDelayModalOpen} onClose={closeDelayModal} delivery={selectedDelivery} />
+          <div className="space-y-6">
+            <Card className="p-5 space-y-3">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Linked Entities
+              </h2>
+              <div className="space-y-3 text-[13px]">
+                <div className="flex items-center justify-between py-2 border-b border-[#E2E8F0] dark:border-slate-800">
+                  <div>
+                    <span className="text-[12px] text-[#64748B] block">Operational Job</span>
+                    <Link
+                      href={`/operations/jobs/${delivery.jobId || delivery.jobNumber}`}
+                      className="font-mono font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                    >
+                      {delivery.jobNumber}
+                    </Link>
+                  </div>
+                  <Link href={`/operations/jobs/${delivery.jobId || delivery.jobNumber}`}>
+                    <Button variant="outline" size="xs">
+                      Open Job
+                    </Button>
+                  </Link>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Vehicle & Driver</span>
+                  <span className="font-mono font-medium text-[#172033] dark:text-slate-100 block">
+                    {delivery.vehicleNumber || "MH 04 AB 1234"}
+                  </span>
+                  <span className="text-[12px] text-[#64748B]">
+                    {delivery.driverName || "Assigned Driver"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Warehouse Dispatch</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100 block">
+                    {delivery.dispatchNumber || "DSP-2026-00125"}
+                  </span>
+                  <span className="text-[12px] text-[#64748B]">
+                    {delivery.warehouseName || "Warehouse Hub"}
+                  </span>
+                </div>
+              </div>
+            </Card>
+          </div>
+        </div>
+      )}
 
-      <DeliveryFailureModal isOpen={isFailureModalOpen} onClose={closeFailureModal} delivery={selectedDelivery} />
-    </div>
+      {activeTab === "pod" && (
+        <Card className="p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Proof of Delivery (POD)
+              </h2>
+              <p className="text-[12px] text-[#64748B]">
+                Recipient confirmation, shortages/damages, and e-signature record.
+              </p>
+            </div>
+            {(delivery.status === "Delivered" || delivery.status === "POD Pending") && !pod && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={FileCheck}
+                onClick={() => openPodCaptureModal(delivery)}
+              >
+                Capture POD
+              </Button>
+            )}
+          </div>
+
+          {pod ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
+              <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">POD Number</span>
+                  <span className="font-mono font-semibold text-[#2563EB] dark:text-blue-400">
+                    {pod.podNumber}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">Recipient</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {pod.recipientName} ({pod.recipientDesignation})
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">Received At</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {pod.receivedDate} {pod.receivedTime}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">Cargo Condition</span>
+                  <Badge variant={pod.condition === "Good Condition" ? "success" : "warning"}>
+                    {pod.condition}
+                  </Badge>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">Delivered / Expected</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {pod.deliveredQuantity} / {pod.expectedQuantity}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-[#172033] dark:text-slate-100 flex items-center gap-1.5">
+                    <PenTool className="w-4 h-4 text-[#2563EB]" />
+                    Digital Signature
+                  </span>
+                  <Badge variant="success">Captured</Badge>
+                </div>
+                <div className="flex justify-between pt-2">
+                  <span className="text-[#64748B]">Document Ref</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {pod.documentNumber || `${pod.podNumber}.pdf`}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#64748B]">Verified By</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {pod.verifiedBy || "Pending verification"}
+                  </span>
+                </div>
+                {pod.remarks && (
+                  <p className="text-[12px] text-[#64748B] pt-1">Notes: {pod.remarks}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <EmptyState
+              title="No POD captured yet"
+              description="Capture the recipient signature, delivered quantity, and cargo condition upon handover."
+              actionLabel={
+                delivery.status === "Delivered" || delivery.status === "POD Pending"
+                  ? "Capture POD"
+                  : undefined
+              }
+              onAction={
+                delivery.status === "Delivered" || delivery.status === "POD Pending"
+                  ? () => openPodCaptureModal(delivery)
+                  : undefined
+              }
+            />
+          )}
+        </Card>
+      )}
+
+      {activeTab === "documents" && <DocumentCompletenessWidget jobId={delivery.jobId} />}
+
+      {activeTab === "timeline" && (
+        <Card className="p-5 space-y-4">
+          <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+            Delivery Milestones
+          </h2>
+          <Timeline
+            events={delivery.milestones.map((m) => ({
+              id: m.id,
+              title: m.title,
+              description: m.timestamp ? `Completed at ${m.timestamp}` : "Pending",
+              timestamp: m.timestamp || "Scheduled",
+              completed: m.status === "Completed",
+            }))}
+          />
+        </Card>
+      )}
+
+      {activeTab === "activities" && (
+        <Card className="p-5 space-y-4">
+          <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+            Activity History
+          </h2>
+          <Timeline
+            events={delivery.activities.map((act) => ({
+              id: act.id,
+              title: act.title,
+              description: `${act.description} (by ${act.performedBy})`,
+              timestamp: act.timestamp,
+              completed: true,
+            }))}
+          />
+        </Card>
+      )}
+
+      <CreateDeliveryModal
+        isOpen={isCreateModalOpen}
+        onClose={closeCreateModal}
+        delivery={selectedDelivery}
+      />
+      <DeliveryStatusModal
+        isOpen={isStatusModalOpen}
+        onClose={closeStatusModal}
+        delivery={selectedDelivery}
+      />
+      <PodCaptureModal
+        isOpen={isPodCaptureModalOpen}
+        onClose={closePodCaptureModal}
+        delivery={selectedDelivery}
+      />
+      <PodVerifyModal
+        isOpen={isPodVerifyModalOpen}
+        onClose={closePodVerifyModal}
+        pod={selectedPOD}
+      />
+      <DeliveryDelayModal
+        isOpen={isDelayModalOpen}
+        onClose={closeDelayModal}
+        delivery={selectedDelivery}
+      />
+      <DeliveryFailureModal
+        isOpen={isFailureModalOpen}
+        onClose={closeFailureModal}
+        delivery={selectedDelivery}
+      />
+    </PageContainer>
   );
 }

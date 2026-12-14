@@ -1,31 +1,42 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { DataTable } from "@/components/ui/data-table";
-import { ShieldCheck, CheckCircle2, XCircle, Eye, Search, FileText, ExternalLink, RefreshCw } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { useDocumentStore } from "@/store/use-document-store";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { MetricCard } from "@/components/ui/metric-card";
+import { DataTable } from "@/components/ui/data-table";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { SearchInput } from "@/components/ui/search-input";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TableColumn } from "@/types/common";
 import { Document } from "@/types/document";
+import { useDocumentStore } from "@/store/use-document-store";
 import { DocumentVerificationModal } from "@/components/documents/document-verification-modal";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
+import {
+  ShieldCheck,
+  Clock,
+  CheckCircle2,
+  Eye,
+  RefreshCw,
+  ArrowLeft,
+} from "lucide-react";
 
-export default function DocumentVerificationPage() {
+export default function DocumentVerificationQueuePage() {
   const {
     documents,
     isLoading,
     fetchDocuments,
-    openVerificationModal,
-    openPreviewModal,
-    selectedDocument,
     isVerificationModalOpen,
+    openVerificationModal,
     closeVerificationModal,
     isPreviewModalOpen,
+    openPreviewModal,
     closePreviewModal,
+    selectedDocument,
   } = useDocumentStore();
 
   const [search, setSearch] = useState("");
@@ -34,61 +45,60 @@ export default function DocumentVerificationPage() {
     fetchDocuments();
   }, [fetchDocuments]);
 
-  // Filter only pending documents
-  const pendingDocs = documents.filter((d) => {
-    const isPending = d.verificationStatus === "Not Reviewed" || d.verificationStatus === "Under Review" || d.status === "Pending Verification";
-    if (!isPending) return false;
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return (
-      d.documentNumber.toLowerCase().includes(q) ||
-      d.title.toLowerCase().includes(q) ||
-      d.fileName.toLowerCase().includes(q) ||
-      (d.customerName && d.customerName.toLowerCase().includes(q)) ||
-      (d.jobNumber && d.jobNumber.toLowerCase().includes(q))
-    );
-  });
+  const pendingDocs = useMemo(() => {
+    return documents.filter((d) => {
+      const isPending =
+        d.verificationStatus === "Under Review" ||
+        d.verificationStatus === "Not Reviewed";
+      if (!isPending) return false;
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return `${d.documentNumber} ${d.title} ${d.documentType} ${d.jobNumber || ""} ${
+        d.customerName || ""
+      }`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [documents, search]);
 
-  const columns = [
+  const verifiedCount = documents.filter((d) => d.verificationStatus === "Verified").length;
+
+  const columns: TableColumn<Document>[] = [
     {
       key: "documentNumber",
       header: "Document",
-      accessor: (doc: Document) => (
-        <div className="flex items-center gap-2.5 min-w-[200px]">
-          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400 shrink-0">
-            <FileText className="w-4 h-4" />
-          </div>
-          <div className="truncate">
-            <Link
-              href={`/documents/${doc.id}`}
-              className="font-bold text-slate-100 hover:text-sky-400 block truncate transition-colors text-xs"
-            >
-              {doc.documentNumber}
-            </Link>
-            <span className="text-[11px] text-slate-400 block truncate">{doc.title}</span>
-            <span className="text-[10px] text-slate-400 font-semibold">{doc.documentType} • v{doc.version}</span>
-          </div>
+      sortable: true,
+      render: (doc) => (
+        <div className="space-y-0.5">
+          <Link
+            href={`/documents/${doc.id}`}
+            className="font-mono font-semibold text-[13px] text-[#2563EB] dark:text-blue-400 hover:underline block"
+          >
+            {doc.documentNumber}
+          </Link>
+          <p className="text-[13px] font-medium text-[#172033] dark:text-slate-100">
+            {doc.title}
+          </p>
+          <span className="text-[12px] text-[#64748B]">
+            {doc.documentType} • v{doc.version}
+          </span>
         </div>
       ),
     },
     {
-      key: "category",
-      header: "Category",
-      accessor: (doc: Document) => (
-        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-          {doc.category}
-        </span>
-      ),
-    },
-    {
-      key: "jobId",
-      header: "Logistics Link",
-      accessor: (doc: Document) => (
-        <div className="text-[11px] space-y-0.5">
-          <span className="font-semibold text-slate-200 block">{doc.customerName || "N/A"}</span>
+      key: "jobNumber",
+      header: "Customer & Job",
+      render: (doc) => (
+        <div className="space-y-0.5 text-[12px]">
+          <p className="font-medium text-[#172033] dark:text-slate-100">
+            {doc.customerName || "General"}
+          </p>
           {doc.jobNumber && (
-            <Link href={`/operations/jobs/${doc.jobId || doc.jobNumber}`} className="font-mono text-sky-400 hover:underline block text-[10px]">
-              Job: {doc.jobNumber}
+            <Link
+              href={`/operations/jobs/${doc.jobId || doc.jobNumber}`}
+              className="font-mono text-[#2563EB] dark:text-blue-400 hover:underline block"
+            >
+              {doc.jobNumber}
             </Link>
           )}
         </div>
@@ -96,26 +106,24 @@ export default function DocumentVerificationPage() {
     },
     {
       key: "uploadedAt",
-      header: "Uploaded By & Date",
-      accessor: (doc: Document) => (
-        <div className="text-[11px] text-slate-300">
-          <span className="font-semibold block">{doc.uploadedBy}</span>
-          <span className="text-slate-400 text-[10px]">{doc.uploadedAt}</span>
+      header: "Uploaded By",
+      render: (doc) => (
+        <div className="text-[12px]">
+          <p className="font-medium text-[#172033] dark:text-slate-100">{doc.uploadedBy}</p>
+          <p className="font-mono text-[#64748B]">{doc.uploadedAt}</p>
         </div>
       ),
     },
     {
       key: "verificationStatus",
       header: "Status",
-      accessor: (doc: Document) => (
-        <StatusBadge status="Under Review" />
-      ),
+      render: () => <StatusBadge status="Under Review" />,
     },
     {
       key: "actions",
-      header: "Actions",
-      accessor: (doc: Document) => (
-        <div className="flex items-center gap-2">
+      header: "Action",
+      render: (doc) => (
+        <div className="flex items-center gap-1.5">
           <Button
             variant="outline"
             size="xs"
@@ -124,12 +132,10 @@ export default function DocumentVerificationPage() {
           >
             Preview
           </Button>
-
           <Button
             variant="primary"
             size="xs"
             icon={ShieldCheck}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
             onClick={() => openVerificationModal(doc)}
           >
             Review & Decision
@@ -140,67 +146,77 @@ export default function DocumentVerificationPage() {
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+    <PageContainer>
       <PageHeader
-        title="DOCUMENT VERIFICATION QUEUE"
-        subtitle="Dedicated operational compliance hub for verifying logistics documents, customs approvals, and insurance policies."
+        title="Document Verification"
+        subtitle="Audit uploaded shipping, customs, and compliance documents before clearance."
         breadcrumbs={[
           { label: "Documents", href: "/documents/center" },
-          { label: "Document Center", href: "/documents/center" },
-          { label: "Verification Queue" },
+          { label: "Verification" },
         ]}
         actions={
-          <Button variant="outline" size="sm" icon={RefreshCw} onClick={() => fetchDocuments()}>
-            Refresh Queue
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link href="/documents/center">
+              <Button variant="outline" size="sm" icon={ArrowLeft}>
+                Document Center
+              </Button>
+            </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={RefreshCw}
+              onClick={() => fetchDocuments()}
+            >
+              Refresh
+            </Button>
+          </div>
         }
       />
 
-      {/* Queue Banner */}
-      <Card className="p-4 bg-amber-500/10 border-amber-500/30 flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-xl bg-amber-500/20 text-amber-400">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <MetricCard
+          title="Pending Review"
+          value={pendingDocs.length}
+          subtitle="Awaiting compliance approval"
+          icon={Clock}
+        />
+        <MetricCard
+          title="Verified Documents"
+          value={verifiedCount}
+          subtitle="Approved in current workspace"
+          icon={CheckCircle2}
+        />
+      </div>
 
-          <div>
-            <h4 className="font-extrabold text-amber-300 text-sm">
-              {pendingDocs.length} DOCUMENTS WAITING FOR COMPLIANCE VERIFICATION
-            </h4>
-            <p className="text-[11px] text-amber-200/80">
-              Review attached files against HS codes, carrier bills of lading, and shipper customer details.
-            </p>
-          </div>
-        </div>
+      <SearchInput
+        value={search}
+        onChange={setSearch}
+        placeholder="Search verification queue by doc #, title, customer, or job #..."
+      />
 
-        <div className="relative w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search queue by doc # or job #..."
-            className="pl-9 text-xs"
+      {pendingDocs.length === 0 && !isLoading ? (
+        <Card className="p-8">
+          <EmptyState
+            title="Verification queue is clear"
+            description="All uploaded documents have been reviewed."
+            actionLabel="View All Documents"
+            onAction={() => (window.location.href = "/documents/center")}
           />
-        </div>
-      </Card>
+        </Card>
+      ) : (
+        <DataTable data={pendingDocs} columns={columns} isLoading={isLoading} hideToolbar />
+      )}
 
-      {/* Main Table */}
-      <Card className="p-0 overflow-hidden">
-        <DataTable data={pendingDocs} columns={columns} isLoading={isLoading} />
-      </Card>
-
-      {/* Modals */}
       <DocumentVerificationModal
         isOpen={isVerificationModalOpen}
         onClose={closeVerificationModal}
         document={selectedDocument}
       />
-
       <DocumentPreviewModal
         isOpen={isPreviewModalOpen}
         onClose={closePreviewModal}
         document={selectedDocument}
       />
-    </div>
+    </PageContainer>
   );
 }

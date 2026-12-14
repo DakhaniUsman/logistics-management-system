@@ -2,119 +2,108 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Tabs } from "@/components/ui/tabs";
 import { Timeline } from "@/components/ui/timeline";
-import { useDocumentStore } from "@/store/use-document-store";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirmation-dialog";
 import { Document } from "@/types/document";
+import { useDocumentStore } from "@/store/use-document-store";
 import { DocumentPreviewModal } from "@/components/documents/document-preview-modal";
 import { DocumentVerificationModal } from "@/components/documents/document-verification-modal";
 import { DocumentReplaceModal } from "@/components/documents/document-replace-modal";
 import {
-  FileText,
-  Download,
-  Printer,
-  ShieldCheck,
-  XCircle,
-  History,
-  Lock,
-  Building2,
-  Briefcase,
-  Ship,
-  Boxes,
-  ExternalLink,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
-  Archive,
   ArrowLeft,
+  Download,
+  ShieldCheck,
+  History,
+  Archive,
+  FileText,
+  Lock,
 } from "lucide-react";
-import Link from "next/link";
 import { toast } from "sonner";
 
 export default function DocumentDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const docId = (params.id as string) || "DOC-2026-00125";
+  const docId = params.id as string;
 
   const {
     documents,
     getDocumentById,
     archiveDocument,
-    openPreviewModal,
-    openVerificationModal,
-    openReplaceModal,
     isPreviewModalOpen,
+    openPreviewModal,
     closePreviewModal,
     isVerificationModalOpen,
+    openVerificationModal,
     closeVerificationModal,
     isReplaceModalOpen,
+    openReplaceModal,
     closeReplaceModal,
   } = useDocumentStore();
 
   const [document, setDocument] = useState<Document | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+  const [isArchiveConfirmOpen, setIsArchiveConfirmOpen] = useState(false);
 
   useEffect(() => {
-    async function loadDoc() {
+    const loadDoc = async () => {
       const found = await getDocumentById(docId);
-      if (found) setDocument(found);
-      else if (documents.length > 0) setDocument(documents[0]);
-    }
+      setDocument(found);
+      setIsLoaded(true);
+    };
     loadDoc();
   }, [docId, documents, getDocumentById]);
 
+  if (!isLoaded) {
+    return (
+      <PageContainer>
+        <LoadingState message="Loading document..." />
+      </PageContainer>
+    );
+  }
+
   if (!document) {
     return (
-      <div className="p-8 text-center text-slate-400 text-xs">
-        <p>Loading document details...</p>
-      </div>
+      <PageContainer>
+        <EmptyState
+          title="Document not found"
+          description={`Document "${docId}" does not exist or has been archived.`}
+          actionLabel="Back to Document Center"
+          onAction={() => router.push("/documents/center")}
+        />
+      </PageContainer>
     );
   }
 
   const formatBytes = (bytes: number) => {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / 1048576).toFixed(1) + " MB";
+    if (bytes === 0) return "0 Bytes";
+    const k = 1024;
+    const sizes = ["Bytes", "KB", "MB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
 
   const handleDownload = () => {
     toast.success(`Downloading ${document.fileName}...`);
   };
 
-  const handleArchive = async () => {
-    if (confirm("Are you sure you want to archive this operational document?")) {
-      await archiveDocument(document.id);
-    }
-  };
-
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
-      {/* Back Button & Page Header */}
-      <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="xs"
-          icon={ArrowLeft}
-          onClick={() => router.push("/documents/center")}
-        >
-          Back to Document Center
-        </Button>
-      </div>
-
+    <PageContainer>
       <PageHeader
-        title={`${document.documentNumber}: ${document.title}`}
-        subtitle={`Type: ${document.documentType} (${document.category}) • File: ${document.fileName} (v${document.version})`}
-        breadcrumbs={[
-          { label: "Documents", href: "/documents/center" },
-          { label: "Document Center", href: "/documents/center" },
-          { label: document.documentNumber },
-        ]}
+        title={`${document.documentNumber} • ${document.title}`}
+        subtitle={`${document.documentType} (${document.category}) • ${document.fileName} (v${document.version})`}
         statusBadge={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={document.status} />
             <StatusBadge
               status={
@@ -126,44 +115,61 @@ export default function DocumentDetailPage() {
               }
             />
             {document.isConfidential && (
-              <span className="bg-rose-500/20 text-rose-300 text-[10px] font-bold px-2 py-0.5 rounded border border-rose-500/30 flex items-center gap-1">
-                <Lock className="w-3 h-3" /> Confidential
-              </span>
+              <Badge variant="danger" className="gap-1">
+                <Lock className="w-3 h-3" />
+                Confidential
+              </Badge>
             )}
           </div>
         }
+        breadcrumbs={[
+          { label: "Documents", href: "/documents/center" },
+          { label: document.documentNumber },
+        ]}
         actions={
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="outline" size="sm" icon={FileText} onClick={() => openPreviewModal(document)}>
-              Preview File
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={ArrowLeft}
+              onClick={() => router.push("/documents/center")}
+            >
+              Back
             </Button>
-
+            <Button
+              variant="outline"
+              size="sm"
+              icon={FileText}
+              onClick={() => openPreviewModal(document)}
+            >
+              Preview
+            </Button>
             <Button variant="outline" size="sm" icon={Download} onClick={handleDownload}>
               Download
             </Button>
-
             {document.verificationStatus !== "Verified" && (
               <Button
                 variant="primary"
                 size="sm"
                 icon={ShieldCheck}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
                 onClick={() => openVerificationModal(document)}
               >
-                Verify Document
+                Verify
               </Button>
             )}
-
-            <Button variant="outline" size="sm" icon={History} onClick={() => openReplaceModal(document)}>
-              Replace Document
+            <Button
+              variant="outline"
+              size="sm"
+              icon={History}
+              onClick={() => openReplaceModal(document)}
+            >
+              Replace
             </Button>
-
             <Button
               variant="outline"
               size="sm"
               icon={Archive}
-              className="text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
-              onClick={handleArchive}
+              onClick={() => setIsArchiveConfirmOpen(true)}
             >
               Archive
             </Button>
@@ -171,203 +177,241 @@ export default function DocumentDetailPage() {
         }
       />
 
-      {/* Top Metadata Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-sky-500/10 text-sky-400 shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Customer Account</span>
-            <span className="font-bold text-slate-100 text-xs block">{document.customerName || "N/A"}</span>
-            <span className="text-[11px] text-slate-400">{document.customerId || "General Account"}</span>
-          </div>
-        </Card>
+      <Tabs
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: "overview", label: "Overview", icon: FileText },
+          {
+            id: "versions",
+            label: "Version History",
+            count: document.versions.length,
+            icon: History,
+          },
+          {
+            id: "audit",
+            label: "Activity History",
+            count: document.activities.length,
+            icon: ShieldCheck,
+          },
+        ]}
+      />
 
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-blue-500/10 text-blue-400 shrink-0">
-            <Briefcase className="w-5 h-5" />
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="p-5 space-y-4">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                File Metadata
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-[13px]">
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">File Name</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100 break-all">
+                    {document.fileName}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Format / Size</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {document.fileType} • {formatBytes(document.fileSize)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Version</span>
+                  <span className="font-mono font-medium text-[#172033] dark:text-slate-100">
+                    v{document.version}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Uploaded By</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {document.uploadedBy}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Uploaded Date</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {document.uploadedAt}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Mandatory Requirement</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {document.isRequired ? "Yes" : "No"}
+                  </span>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-5 space-y-4">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Verification & Validity
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[13px]">
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Verification Status</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {document.verificationStatus}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Issue Date</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {document.issueDate || "N/A"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Expiry Date</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {document.expiryDate || "No expiry"}
+                  </span>
+                </div>
+              </div>
+              {document.verifiedBy && (
+                <p className="text-[12px] text-[#15803D] dark:text-emerald-400">
+                  Verified by {document.verifiedBy} on {document.verifiedAt}
+                </p>
+              )}
+              {document.rejectedBy && (
+                <div className="p-3 rounded-lg bg-[#FEF2F2] dark:bg-red-950/30 border border-[#FECACA] dark:border-red-900 text-[13px] text-[#B91C1C] dark:text-red-300">
+                  <strong>Rejected by {document.rejectedBy}:</strong> {document.rejectionReason}
+                </div>
+              )}
+              {document.description && (
+                <p className="text-[13px] text-[#64748B] pt-1">{document.description}</p>
+              )}
+            </Card>
           </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Related Job</span>
-            {document.jobNumber ? (
-              <Link
-                href={`/operations/jobs/${document.jobId || document.jobNumber}`}
-                className="font-bold text-sky-400 hover:underline text-xs block"
+
+          <div className="space-y-6">
+            <Card className="p-5 space-y-3">
+              <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+                Linked Entities
+              </h2>
+              <div className="space-y-3 text-[13px]">
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Customer</span>
+                  <span className="font-medium text-[#172033] dark:text-slate-100">
+                    {document.customerName || "General"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Job Reference</span>
+                  {document.jobNumber ? (
+                    <Link
+                      href={`/operations/jobs/${document.jobId || document.jobNumber}`}
+                      className="font-mono font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                    >
+                      {document.jobNumber}
+                    </Link>
+                  ) : (
+                    <span className="text-[#64748B]">Unlinked</span>
+                  )}
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Shipment & Booking</span>
+                  <span className="font-mono text-[#172033] dark:text-slate-100">
+                    {document.shipmentNumber || "N/A"} / {document.bookingNumber || "N/A"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[12px] text-[#64748B] block">Container</span>
+                  {document.containerNumber ? (
+                    <Link
+                      href={`/operations/containers/${
+                        document.containerId || document.containerNumber
+                      }`}
+                      className="font-mono font-semibold text-[#2563EB] dark:text-blue-400 hover:underline"
+                    >
+                      {document.containerNumber}
+                    </Link>
+                  ) : (
+                    <span className="text-[#64748B]">N/A</span>
+                  )}
+                </div>
+              </div>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "versions" && (
+        <Card className="p-5 space-y-3">
+          <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+            Version History
+          </h2>
+          <div className="divide-y divide-[#E2E8F0] dark:divide-slate-800 border border-[#E2E8F0] dark:border-slate-800 rounded-lg">
+            {document.versions.map((ver) => (
+              <div
+                key={ver.version}
+                className="p-4 flex flex-wrap items-center justify-between gap-3 text-[13px]"
               >
-                {document.jobNumber}
-              </Link>
-            ) : (
-              <span className="text-slate-400 text-xs">Unlinked</span>
-            )}
-            <span className="text-[11px] text-slate-400">Operational Job</span>
+                <div>
+                  <p className="font-medium text-[#172033] dark:text-slate-100">
+                    v{ver.version} — {ver.fileName}
+                  </p>
+                  <p className="text-[12px] text-[#64748B]">
+                    Uploaded by {ver.uploadedBy} on {ver.uploadedAt} • {formatBytes(ver.fileSize)}
+                  </p>
+                  {ver.changeNote && (
+                    <p className="text-[12px] text-[#64748B] mt-0.5">{ver.changeNote}</p>
+                  )}
+                </div>
+                <Button variant="outline" size="xs" icon={Download} onClick={handleDownload}>
+                  Download v{ver.version}
+                </Button>
+              </div>
+            ))}
           </div>
         </Card>
+      )}
 
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
-            <Ship className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Shipment & Booking</span>
-            <span className="font-mono text-xs font-bold text-slate-100 block">
-              {document.shipmentNumber || "SHP-N/A"}
-            </span>
-            <span className="text-[11px] text-slate-400">BKG: {document.bookingNumber || "N/A"}</span>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-center gap-3">
-          <div className="p-3 rounded-lg bg-cyan-500/10 text-cyan-400 shrink-0">
-            <Boxes className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase block">Container Reference</span>
-            {document.containerNumber ? (
-              <Link
-                href={`/operations/containers/${document.containerId || document.containerNumber}`}
-                className="font-mono font-bold text-cyan-400 hover:underline text-xs block"
-              >
-                {document.containerNumber}
-              </Link>
-            ) : (
-              <span className="text-slate-400 text-xs">N/A</span>
-            )}
-            <span className="text-[11px] text-slate-400">Physical Equipment</span>
-          </div>
-        </Card>
-      </div>
-
-      {/* Main Tabs Card */}
-      <Card className="p-0 overflow-hidden">
-        <div className="p-4 bg-slate-900/40 border-b border-slate-800">
-          <Tabs
-            tabs={[
-              { id: "overview", label: "Document Specifications" },
-              { id: "versions", label: "Version History", count: document.versions.length },
-              { id: "audit", label: "Activity & Audit Trail", count: document.activities.length },
-            ]}
-            activeTab={activeTab}
-            onChange={setActiveTab}
+      {activeTab === "audit" && (
+        <Card className="p-5 space-y-4">
+          <h2 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
+            Activity History
+          </h2>
+          <Timeline
+            events={document.activities.map((act) => ({
+              id: act.id,
+              title: act.title,
+              description: `${act.description} (by ${act.performedBy})`,
+              timestamp: act.timestamp,
+              completed: true,
+            }))}
           />
-        </div>
+        </Card>
+      )}
 
-        <div className="p-6">
-          {activeTab === "overview" && (
-            <div className="space-y-6 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    File & Metadata
-                  </h4>
-                  <p className="text-slate-300"><strong>Document ID:</strong> {document.documentNumber}</p>
-                  <p className="text-slate-300"><strong>File Name:</strong> {document.fileName}</p>
-                  <p className="text-slate-300"><strong>File Type:</strong> {document.fileType}</p>
-                  <p className="text-slate-300"><strong>File Size:</strong> {formatBytes(document.fileSize)}</p>
-                  <p className="text-slate-300"><strong>Uploaded By:</strong> {document.uploadedBy}</p>
-                  <p className="text-slate-300"><strong>Uploaded At:</strong> {document.uploadedAt}</p>
-                </div>
+      <ConfirmDialog
+        isOpen={isArchiveConfirmOpen}
+        onClose={() => setIsArchiveConfirmOpen(false)}
+        onConfirm={async () => {
+          await archiveDocument(document.id);
+          setIsArchiveConfirmOpen(false);
+          router.push("/documents/center");
+        }}
+        title="Archive Document"
+        description={`Move "${document.title}" (${document.documentNumber}) to archived storage?`}
+        confirmText="Archive Document"
+      />
 
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Compliance & Verification Status
-                  </h4>
-                  <p className="text-slate-300"><strong>Verification:</strong> {document.verificationStatus}</p>
-                  {document.verifiedBy && (
-                    <p className="text-slate-300">
-                      <strong>Verified By:</strong> {document.verifiedBy} ({document.verifiedAt})
-                    </p>
-                  )}
-                  {document.rejectedBy && (
-                    <div className="p-2 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 space-y-1">
-                      <p className="font-bold">Rejected by {document.rejectedBy}:</p>
-                      <p className="italic">{document.rejectionReason}</p>
-                    </div>
-                  )}
-                  <p className="text-slate-300"><strong>Mandatory:</strong> {document.isRequired ? "Yes" : "No"}</p>
-                </div>
-
-                <div className="p-4 rounded-lg border border-slate-800 bg-slate-950/40 space-y-2">
-                  <h4 className="font-bold text-slate-200 border-b border-slate-800 pb-1 text-xs">
-                    Dates & Operational Notes
-                  </h4>
-                  <p className="text-slate-300"><strong>Issue Date:</strong> {document.issueDate || "N/A"}</p>
-                  <p className="text-slate-300"><strong>Expiry Date:</strong> {document.expiryDate || "N/A"}</p>
-                  <p className="text-slate-300"><strong>Notes:</strong> {document.description || "None provided."}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "versions" && (
-            <div className="space-y-3 text-xs">
-              <h4 className="font-bold text-sm text-slate-100 border-b border-slate-800 pb-2">
-                Document Version Control Log
-              </h4>
-
-              <div className="space-y-2">
-                {document.versions.map((ver) => (
-                  <div
-                    key={ver.version}
-                    className="p-3 rounded-lg border border-slate-800 bg-slate-950/40 flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="font-bold text-slate-200 block text-xs">
-                        Version v{ver.version} — {ver.fileName}
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        Uploaded by {ver.uploadedBy} on {ver.uploadedAt} • {formatBytes(ver.fileSize)}
-                      </span>
-                      {ver.changeNote && <p className="text-slate-300 text-[11px] mt-1 italic">{ver.changeNote}</p>}
-                    </div>
-
-                    <Button variant="outline" size="xs" icon={Download} onClick={handleDownload}>
-                      Download v{ver.version}
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activeTab === "audit" && (
-            <div className="space-y-4 text-xs">
-              <h4 className="font-bold text-sm text-slate-100 border-b border-slate-800 pb-2">
-                Audit Trail & History
-              </h4>
-
-              <Timeline
-                events={document.activities.map((act) => ({
-                  id: act.id,
-                  title: act.title,
-                  description: `${act.description} (By: ${act.performedBy})`,
-                  timestamp: act.timestamp,
-                  completed: true,
-                }))}
-              />
-            </div>
-          )}
-        </div>
-      </Card>
-
-      {/* Modals */}
       <DocumentPreviewModal
         isOpen={isPreviewModalOpen}
         onClose={closePreviewModal}
         document={document}
       />
-
       <DocumentVerificationModal
         isOpen={isVerificationModalOpen}
         onClose={closeVerificationModal}
         document={document}
       />
-
       <DocumentReplaceModal
         isOpen={isReplaceModalOpen}
         onClose={closeReplaceModal}
         document={document}
       />
-    </div>
+    </PageContainer>
   );
 }

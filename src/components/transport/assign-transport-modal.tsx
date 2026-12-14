@@ -75,86 +75,70 @@ export function AssignTransportModal({ isOpen, onClose, request: req }: AssignTr
     <Dialog isOpen={isOpen} onClose={onClose} title={`Assign Vehicle & Driver: ${req.requestNumber}`} maxWidth="lg">
       <form onSubmit={handleAssignmentSubmit} className="space-y-4 text-xs pt-1">
         {/* Request Context Summary */}
-        <div className="p-3 rounded-lg border border-slate-800 bg-slate-950/40 space-y-1 text-slate-300">
-          <div className="flex items-center justify-between text-xs font-bold text-sky-400">
+        <div className="p-3 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/60 space-y-1 text-[#172033] dark:text-slate-200">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
             <span>Route: {req.pickupLocation} → {req.destinationLocation}</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30">
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">
               {req.requiredVehicleType} ({req.requiredCapacityTonnes}T)
             </span>
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-[#64748B] dark:text-slate-400">
             Customer: {req.customerName} • Cargo Weight: {req.cargoWeightKg.toLocaleString()} KG
           </p>
         </div>
 
         {/* Validation Warnings */}
         {(capacityWarning || driverWarning) && (
-          <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 space-y-1">
-            <div className="flex items-center gap-2 font-bold text-xs">
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
-              <span>Assignment Compatibility Alert</span>
+          <div className="p-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 space-y-1">
+            <div className="flex items-center gap-2 font-semibold text-[13px]">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Assignment Compatibility Warning</span>
             </div>
-            {capacityWarning && <p className="text-[11px]">{capacityWarning}</p>}
-            {driverWarning && <p className="text-[11px]">{driverWarning}</p>}
+            {capacityWarning && <p className="text-[12px]">{capacityWarning}</p>}
+            {driverWarning && <p className="text-[12px]">{driverWarning}</p>}
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* Transport Vendor */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div className="md:col-span-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Transport Vendor / Carrier *
-            </label>
             <Select
+              label="Transport Vendor / Carrier *"
               value={selectedVendorId}
               onChange={(e) => setSelectedVendorId(e.target.value)}
               options={vendors.map((v) => ({ label: `${v.name} (${v.contactPerson})`, value: v.id }))}
             />
           </div>
 
-          {/* Vehicle Selector */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Select Fleet Vehicle *
-            </label>
-            <Select
-              value={selectedVehicleId}
-              onChange={(e) => setSelectedVehicleId(e.target.value)}
-              options={[
-                { label: "Select Available Vehicle", value: "" },
-                ...availableVehicles.map((v) => ({
-                  label: `${v.vehicleNumber} - ${v.vehicleType} (${v.capacityTonnes}T) [${v.status}]`,
-                  value: v.id,
-                })),
-              ]}
-            />
-          </div>
+          <Select
+            label="Fleet Vehicle *"
+            value={selectedVehicleId}
+            onChange={(e) => setSelectedVehicleId(e.target.value)}
+            options={[
+              { label: "Select Available Vehicle", value: "" },
+              ...availableVehicles.map((v) => ({
+                label: `${v.vehicleNumber} - ${v.vehicleType} (${v.capacityTonnes}T) [${v.status}]`,
+                value: v.id,
+              })),
+            ]}
+          />
 
-          {/* Driver Selector */}
-          <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Select Commercial Driver *
-            </label>
-            <Select
-              value={selectedDriverId}
-              onChange={(e) => setSelectedDriverId(e.target.value)}
-              options={[
-                { label: "Select Available Driver", value: "" },
-                ...availableDrivers.map((d) => ({
-                  label: `${d.name} (${d.licenseType} - Exp: ${d.licenseExpiry})`,
-                  value: d.id,
-                })),
-              ]}
-            />
-          </div>
+          <Select
+            label="Commercial Driver *"
+            value={selectedDriverId}
+            onChange={(e) => setSelectedDriverId(e.target.value)}
+            options={[
+              { label: "Select Available Driver", value: "" },
+              ...availableDrivers.map((d) => ({
+                label: `${d.name} (${d.licenseType} - Exp: ${d.licenseExpiry})`,
+                value: d.id,
+              })),
+            ]}
+          />
 
-          {/* Scheduled Pickup Date & Time */}
           <div className="md:col-span-2">
-            <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-              Scheduled Dispatch Pickup Time *
-            </label>
             <Input
               type="text"
+              label="Scheduled Dispatch Pickup Time *"
               value={scheduledPickup}
               onChange={(e) => setScheduledPickup(e.target.value)}
               placeholder="YYYY-MM-DD HH:MM"
@@ -162,22 +146,20 @@ export function AssignTransportModal({ isOpen, onClose, request: req }: AssignTr
           </div>
         </div>
 
-        {/* Selected Vehicle & Driver Specs Box */}
         {selectedVehicle && selectedDriver && (
-          <div className="p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 space-y-1 text-emerald-200">
-            <div className="flex items-center gap-2 font-bold text-xs">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>Assignment Preview Confirmed</span>
+          <div className="p-3 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300 space-y-1">
+            <div className="flex items-center gap-2 font-semibold text-[13px]">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Ready to Dispatch</span>
             </div>
-            <p className="text-[11px]">
+            <p className="text-[12px]">
               Vehicle: <strong>{selectedVehicle.vehicleNumber}</strong> ({selectedVehicle.vehicleType}) • Driver:{" "}
               <strong>{selectedDriver.name}</strong> ({selectedDriver.phone})
             </p>
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
@@ -188,7 +170,6 @@ export function AssignTransportModal({ isOpen, onClose, request: req }: AssignTr
             type="submit"
             icon={Truck}
             disabled={!!driverWarning || !selectedVehicleId || !selectedDriverId}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
           >
             Confirm & Dispatch Trip
           </Button>

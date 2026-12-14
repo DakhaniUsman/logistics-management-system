@@ -7,8 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Trip } from "@/types/transport";
 import { useTransportStore } from "@/store/use-transport-store";
-import { AlertTriangle, Clock } from "lucide-react";
-import { toast } from "sonner";
+import { AlertTriangle } from "lucide-react";
 
 interface TransportDelayModalProps {
   isOpen: boolean;
@@ -32,53 +31,50 @@ export function TransportDelayModal({ isOpen, onClose, trip }: TransportDelayMod
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} title={`Mark Trip Delayed: ${trip.tripNumber}`} maxWidth="md">
-      <form onSubmit={handleDelaySubmit} className="space-y-4 text-xs pt-1">
-        <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 space-y-1 text-amber-200">
-          <div className="flex items-center gap-2 font-bold text-xs">
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <span>Operational Exception Reporting</span>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Flag Trip Delay: ${trip.tripNumber}`}
+      maxWidth="md"
+    >
+      <form onSubmit={handleDelaySubmit} className="space-y-4 text-[13px] pt-1">
+        <div className="p-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300 space-y-1">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Operational Delay Exception</span>
           </div>
-          <p className="text-[11px] opacity-90">
-            Vehicle: <strong>{trip.vehicleNumber}</strong> • Driver: <strong>{trip.driverName}</strong>
+          <p className="text-[12px]">
+            Vehicle: <strong>{trip.vehicleNumber}</strong> • Driver:{" "}
+            <strong>{trip.driverName}</strong>
           </p>
         </div>
 
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Delay Reason Category *
-          </label>
-          <Select
-            value={reasonCategory}
-            onChange={(e) => setReasonCategory(e.target.value)}
-            options={[
-              { label: "Highway Traffic Congestion / Accident", value: "Highway Traffic Congestion" },
-              { label: "Vehicle Mechanical Breakdown", value: "Vehicle Mechanical Breakdown" },
-              { label: "Adverse Weather / Heavy Rainfall", value: "Adverse Weather" },
-              { label: "Customs Hold / Port Gate Delay", value: "Customs Hold" },
-              { label: "Warehouse Loading Bay Delay", value: "Warehouse Loading Bay Delay" },
-              { label: "Driver Health / Duty Hours Issue", value: "Driver Duty Hours Limit" },
-            ]}
-          />
-        </div>
+        <Select
+          label="Delay Reason Category *"
+          value={reasonCategory}
+          onChange={(e) => setReasonCategory(e.target.value)}
+          options={[
+            { label: "Highway Traffic Congestion / Accident", value: "Highway Traffic Congestion" },
+            { label: "Vehicle Mechanical Breakdown", value: "Vehicle Mechanical Breakdown" },
+            { label: "Adverse Weather / Heavy Rainfall", value: "Adverse Weather" },
+            { label: "Customs Hold / Port Gate Delay", value: "Customs Hold" },
+            { label: "Warehouse Loading Bay Delay", value: "Warehouse Loading Bay Delay" },
+            { label: "Driver Duty Hours Limit", value: "Driver Duty Hours Limit" },
+          ]}
+        />
 
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Detailed Delay Remarks & Expected Recovery Time
-          </label>
-          <Input
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value)}
-            placeholder="e.g. 2-hour delay at Mumbai-Pune expressway toll plaza..."
-          />
-        </div>
+        <Input
+          label="Detailed Remarks & Recovery Estimate"
+          value={remarks}
+          onChange={(e) => setRemarks(e.target.value)}
+          placeholder="e.g. 2-hour delay at highway toll plaza..."
+        />
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
-
-          <Button variant="primary" size="sm" type="submit" icon={AlertTriangle} className="bg-amber-600 hover:bg-amber-700 text-white">
+          <Button variant="primary" size="sm" type="submit" icon={AlertTriangle}>
             Confirm Delay Flag
           </Button>
         </div>

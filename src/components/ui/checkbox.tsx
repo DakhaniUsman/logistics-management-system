@@ -12,7 +12,8 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
   ({ className, label, description, containerClassName, id, checked, ...props }, ref) => {
-    const checkboxId = id || (typeof label === "string" ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+    const checkboxId =
+      id || (typeof label === "string" ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
     return (
       <div className={cn("flex items-start gap-2.5 select-none", containerClassName)}>
@@ -27,10 +28,10 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           />
           <div
             className={cn(
-              "w-4 h-4 rounded border flex items-center justify-center transition-all cursor-pointer",
-              "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900",
-              "peer-checked:bg-sky-600 peer-checked:border-sky-600 peer-checked:text-white",
-              "peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500/50",
+              "w-4 h-4 rounded border flex items-center justify-center transition-colors cursor-pointer",
+              "border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900",
+              "peer-checked:bg-[#2563EB] peer-checked:border-[#2563EB] peer-checked:text-white",
+              "peer-focus-visible:ring-2 peer-focus-visible:ring-[#2563EB]/30",
               "peer-disabled:opacity-50 peer-disabled:cursor-not-allowed",
               className
             )}
@@ -46,12 +47,12 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
         {(label || description) && (
           <label htmlFor={checkboxId} className="cursor-pointer">
             {label && (
-              <span className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
+              <span className="block text-[13px] font-medium text-[#172033] dark:text-slate-200">
                 {label}
               </span>
             )}
             {description && (
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <span className="block text-[12px] text-[#64748B] dark:text-slate-400 mt-0.5">
                 {description}
               </span>
             )}

@@ -39,42 +39,51 @@ export function Drawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 overflow-hidden bg-slate-900/45 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-8">
         <div
           className={cn(
-            "w-screen bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col transform transition-transform duration-300",
+            "w-screen bg-white dark:bg-slate-900 border-l border-[#E2E8F0] dark:border-slate-800 shadow-xl flex flex-col",
             widthStyles[width]
           )}
         >
-          {/* Header */}
-          <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <div>
+          <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-start justify-between gap-4">
+            <div className="min-w-0">
               {title && (
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                <h3 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
                   {title}
                 </h3>
               )}
               {subtitle && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-[13px] text-[#64748B] dark:text-slate-400 mt-0.5">
                   {subtitle}
                 </p>
               )}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+              aria-label="Close drawer"
+              className="p-1 rounded-md text-[#94A3B8] hover:text-[#172033] dark:hover:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Drawer Content */}
-          <div className="p-6 overflow-y-auto flex-1">{children}</div>
+          <div className="p-6 overflow-y-auto flex-1 text-[#172033] dark:text-slate-100">
+            {children}
+          </div>
         </div>
       </div>
     </div>
   );
 }
+
+export { Drawer as DetailDrawer };

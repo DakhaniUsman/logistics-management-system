@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CustomsDeclaration } from "@/types/customs";
 import { useCustomsStore } from "@/store/use-customs-store";
-import { DollarSign, CheckCircle2, FileText, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { toast } from "sonner";
 
 interface DutyPaymentModalProps {
@@ -15,84 +15,92 @@ interface DutyPaymentModalProps {
   declaration: CustomsDeclaration | null;
 }
 
-export function DutyPaymentModal({ isOpen, onClose, declaration: dec }: DutyPaymentModalProps) {
+export function DutyPaymentModal({
+  isOpen,
+  onClose,
+  declaration: dec,
+}: DutyPaymentModalProps) {
   const { markDutyPaid } = useCustomsStore();
+
   const [paymentRef, setPaymentRef] = useState(
-    `ICEGATE-TXN-${Math.floor(10000000 + Math.random() * 90000000)}`
+    `ICEGATE-${Math.floor(100000 + Math.random() * 900000)}`
   );
+  const [paidBy, setPaidBy] = useState("Finance / Customs Team");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!dec) return null;
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!paymentRef.trim()) {
-      toast.error("Payment reference is required.");
+      toast.error("Challan / Payment Reference is required.");
       return;
     }
-    await markDutyPaid(dec.id, paymentRef, "Dakhani Usman");
-    onClose();
+    setIsSubmitting(true);
+    try {
+      await markDutyPaid(dec.id, paymentRef, paidBy);
+      onClose();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} title={`Customs Duty Payment: ${dec.declarationNumber}`} maxWidth="md">
-      <form onSubmit={handlePaymentSubmit} className="space-y-4 text-xs pt-1">
-        {/* Payment Summary Box */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="text-slate-400 font-bold text-[11px] uppercase">Customs Office</span>
-            <span className="font-bold text-slate-200">{dec.customsOffice}</span>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Record Duty Payment: ${dec.declarationNumber}`}
+      maxWidth="md"
+    >
+      <form onSubmit={handlePaymentSubmit} className="space-y-4 text-[13px] pt-1">
+        <div className="p-3.5 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/60 space-y-1.5">
+          <div className="flex justify-between">
+            <span className="text-[#64748B]">Customs Duty</span>
+            <span className="font-mono font-medium text-[#172033] dark:text-slate-100">
+              {dec.currency} {dec.dutyAmount.toLocaleString()}
+            </span>
           </div>
-
-          <div className="space-y-1 text-slate-300">
-            <div className="flex justify-between">
-              <span>Assessed Customs Value:</span>
-              <span className="font-mono font-bold">{dec.currency} {dec.customsValue.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Basic Customs Duty (BCD):</span>
-              <span className="font-mono">{dec.currency} {dec.dutyAmount.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>IGST / Tax Component:</span>
-              <span className="font-mono">{dec.currency} {dec.taxAmount.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Port Handling / Surcharge:</span>
-              <span className="font-mono">{dec.currency} {dec.otherCharges.toLocaleString()}</span>
-            </div>
+          <div className="flex justify-between">
+            <span className="text-[#64748B]">IGST / Tax</span>
+            <span className="font-mono font-medium text-[#172033] dark:text-slate-100">
+              {dec.currency} {dec.taxAmount.toLocaleString()}
+            </span>
           </div>
-
-          <div className="pt-2 border-t border-slate-800 flex justify-between items-center text-sm font-extrabold text-emerald-400">
-            <span>TOTAL DUTY & TAX PAYABLE:</span>
-            <span className="font-mono text-base">{dec.currency} {dec.totalPayable.toLocaleString()}</span>
+          <div className="flex justify-between pt-1.5 border-t border-[#E2E8F0] dark:border-slate-800 font-semibold">
+            <span className="text-[#172033] dark:text-slate-100">Total Payable</span>
+            <span className="font-mono text-[#15803D] dark:text-emerald-400">
+              {dec.currency} {dec.totalPayable.toLocaleString()}
+            </span>
           </div>
         </div>
 
-        {/* Payment Ref Field */}
-        <div>
-          <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-            Customs Payment Reference / Challan Number *
-          </label>
-          <Input
-            value={paymentRef}
-            onChange={(e) => setPaymentRef(e.target.value)}
-            placeholder="e.g. ICEGATE-TXN-98402910"
-          />
-        </div>
+        <Input
+          label="Challan / Transaction Reference *"
+          value={paymentRef}
+          onChange={(e) => setPaymentRef(e.target.value)}
+          placeholder="e.g. ICEGATE-849302"
+          required
+        />
 
-        {/* Info Disclaimer */}
-        <p className="text-[10px] text-slate-400 italic">
-          * Simulated payment gateway confirmation. Marking duty paid will issue Customs Out of Charge release eligibility.
-        </p>
+        <Input
+          label="Paid By *"
+          value={paidBy}
+          onChange={(e) => setPaidBy(e.target.value)}
+          required
+        />
 
-        {/* Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
           <Button variant="outline" size="sm" type="button" onClick={onClose}>
             Cancel
           </Button>
-
-          <Button variant="primary" size="sm" type="submit" icon={CreditCard} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-            Confirm Duty Payment
+          <Button
+            variant="primary"
+            size="sm"
+            type="submit"
+            icon={CreditCard}
+            isLoading={isSubmitting}
+          >
+            Confirm Duty Paid
           </Button>
         </div>
       </form>

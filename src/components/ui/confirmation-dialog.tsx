@@ -37,34 +37,36 @@ export function ConfirmationDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} maxWidth="md">
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-3.5">
         <div
-          className={`p-3 rounded-full shrink-0 ${
+          className={`p-2.5 rounded-full shrink-0 ${
             variant === "danger"
-              ? "bg-rose-100 dark:bg-rose-950/60 text-rose-600"
+              ? "bg-[#FEF2F2] text-[#B91C1C] dark:bg-rose-950/60 dark:text-rose-400"
               : variant === "warning"
-              ? "bg-amber-100 dark:bg-amber-950/60 text-amber-600"
-              : "bg-sky-100 dark:bg-sky-950/60 text-sky-600"
+              ? "bg-[#FFFBEB] text-[#B45309] dark:bg-amber-950/60 dark:text-amber-400"
+              : "bg-[#EFF6FF] text-[#1D4ED8] dark:bg-blue-950/60 dark:text-blue-400"
           }`}
         >
           {variant === "danger" || variant === "warning" ? (
-            <AlertTriangle className="w-6 h-6" />
+            <AlertTriangle className="w-5 h-5" />
           ) : (
-            <Info className="w-6 h-6" />
+            <Info className="w-5 h-5" />
           )}
         </div>
 
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
             {title}
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {displayMessage}
-          </p>
+          {displayMessage && (
+            <p className="text-[13px] text-[#64748B] dark:text-slate-400 mt-1">
+              {displayMessage}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <div className="mt-6 flex items-center justify-end gap-2.5 pt-4 border-t border-[#E2E8F0] dark:border-slate-800">
         <Button variant="outline" size="sm" onClick={onClose} disabled={isLoading}>
           {cancelLabel}
         </Button>
@@ -80,3 +82,5 @@ export function ConfirmationDialog({
     </Dialog>
   );
 }
+
+export { ConfirmationDialog as ConfirmDialog };

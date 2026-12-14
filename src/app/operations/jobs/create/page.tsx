@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
+import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { FormSection } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -11,18 +13,8 @@ import { JobType, JobPriority } from "@/types/job";
 import { useQuotationStore } from "@/store/use-quotation-store";
 import { useJobStore } from "@/store/use-job-store";
 import { formatCurrency } from "@/lib/utils";
-import {
-  Briefcase,
-  ArrowRight,
-  CheckCircle2,
-  FileText,
-  DollarSign,
-  UserCheck,
-  Calendar,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import Link from "next/link";
 
 function CreateJobContent() {
   const searchParams = useSearchParams();
@@ -34,11 +26,12 @@ function CreateJobContent() {
 
   const [selectedQuotationId, setSelectedQuotationId] = useState(defaultQuotationId);
 
-  // Filter accepted quotations
-  const acceptedQuotations = quotations.filter((q) => q.status === "Accepted" || q.id === selectedQuotationId);
-  const selectedQuotation = quotations.find((q) => q.id === selectedQuotationId) || acceptedQuotations[0];
+  const acceptedQuotations = quotations.filter(
+    (q) => q.status === "Accepted" || q.id === selectedQuotationId
+  );
+  const selectedQuotation =
+    quotations.find((q) => q.id === selectedQuotationId) || acceptedQuotations[0];
 
-  // Job Form State
   const [formData, setFormData] = useState({
     jobType: "Freight Forwarding" as JobType,
     priority: "High" as JobPriority,
@@ -55,7 +48,7 @@ function CreateJobContent() {
 
     if (selectedQuotation) {
       const newJob = createJobFromQuotation(selectedQuotation);
-      toast.success(`Created Operational Job ${newJob.jobNumber}`);
+      toast.success(`Created Job ${newJob.jobNumber}`);
       router.push(`/operations/jobs/${newJob.id}`);
     } else {
       const newJob = addJob({
@@ -93,16 +86,16 @@ function CreateJobContent() {
         createdBy: "Dakhani Usman",
       });
 
-      toast.success(`Created Direct Job ${newJob.jobNumber}`);
+      toast.success(`Created Job ${newJob.jobNumber}`);
       router.push(`/operations/jobs/${newJob.id}`);
     }
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-12">
+    <PageContainer>
       <PageHeader
-        title="Initialize New Operational Job Record"
-        subtitle="Convert accepted commercial quotations into active operational jobs and assign fulfillment team leads."
+        title="Create Job"
+        subtitle="Convert an accepted quotation into an active operational job and assign an operator."
         breadcrumbs={[
           { label: "Operations", href: "/operations/jobs" },
           { label: "Jobs", href: "/operations/jobs" },
@@ -110,61 +103,61 @@ function CreateJobContent() {
         ]}
       />
 
-      <form onSubmit={handleCreateJob} className="space-y-6 max-w-4xl mx-auto">
-        {/* STEP 1: SOURCE QUOTATION SELECTOR */}
-        <Card className="p-5 space-y-4">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-sky-500 flex items-center gap-2">
-            <FileText className="w-4 h-4" />
-            1. Source Accepted Quotation
-          </h3>
-
+      <form onSubmit={handleCreateJob} className="space-y-5 max-w-4xl">
+        <FormSection
+          title="1. Source Quotation"
+          description="Select an accepted commercial quotation to inherit customer, route, and financial details."
+        >
           <Select
-            label="Select Accepted Commercial Quotation"
+            label="Accepted Quotation"
             value={selectedQuotationId}
             onChange={(e) => setSelectedQuotationId(e.target.value)}
             options={acceptedQuotations.map((q) => ({
-              label: `${q.quotationNumber} (Rev ${q.revisionNumber}) - ${q.customerName} [${formatCurrency(q.grandTotal)}]`,
+              label: `${q.quotationNumber} (Rev ${q.revisionNumber}) — ${q.customerName} [${formatCurrency(q.grandTotal)}]`,
               value: q.id,
             }))}
           />
 
           {selectedQuotation && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-md bg-[#F8FAFC] dark:bg-slate-950/40 border border-[#E2E8F0] dark:border-slate-800 text-[13px]">
               <div>
-                <span className="text-[10px] text-slate-400 font-bold block uppercase">Shipper Customer</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">{selectedQuotation.customerName}</span>
-                <span className="block text-slate-400 text-[11px]">{selectedQuotation.contactName}</span>
+                <span className="text-[12px] text-[#64748B] block">Customer</span>
+                <span className="font-semibold text-[#172033] dark:text-slate-100">
+                  {selectedQuotation.customerName}
+                </span>
+                <span className="block text-[12px] text-[#64748B]">{selectedQuotation.contactName}</span>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold block uppercase">Route & Service</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+                <span className="text-[12px] text-[#64748B] block">Route & Mode</span>
+                <span className="font-semibold text-[#172033] dark:text-slate-100 flex items-center gap-1">
                   <span>{selectedQuotation.origin.split(" ")[0]}</span>
-                  <ArrowRight className="w-3 h-3 text-sky-500" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8]" />
                   <span>{selectedQuotation.destination.split(" ")[0]}</span>
                 </span>
-                <span className="block text-slate-400 text-[11px]">{selectedQuotation.transportMode} • {selectedQuotation.incoterm}</span>
+                <span className="block text-[12px] text-[#64748B]">
+                  {selectedQuotation.transportMode} • {selectedQuotation.incoterm}
+                </span>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 font-bold block uppercase">Financial Revenue</span>
-                <span className="font-mono font-bold text-slate-900 dark:text-slate-100 block text-sm">
+                <span className="text-[12px] text-[#64748B] block">Quoted Total</span>
+                <span className="font-mono font-semibold text-[#172033] dark:text-slate-100">
                   {formatCurrency(selectedQuotation.grandTotal)}
                 </span>
-                <span className="text-emerald-400 font-mono text-[11px]">Est Cost: {formatCurrency(selectedQuotation.internalCost)}</span>
+                <span className="block text-[12px] text-[#64748B]">
+                  Est. Cost: {formatCurrency(selectedQuotation.internalCost)}
+                </span>
               </div>
             </div>
           )}
-        </Card>
+        </FormSection>
 
-        {/* STEP 2: OPERATIONS ASSIGNMENT & PRIORITY */}
-        <Card className="p-5 space-y-4">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-sky-500 flex items-center gap-2">
-            <UserCheck className="w-4 h-4" />
-            2. Operations Lead & Execution Settings
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <FormSection
+          title="2. Assignment & Schedule"
+          description="Set the job type, responsible operator, priority, and target dates."
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Select
-              label="Operational Job Type"
+              label="Job Type"
               value={formData.jobType}
               onChange={(e) => setFormData({ ...formData, jobType: e.target.value as JobType })}
               options={[
@@ -176,9 +169,8 @@ function CreateJobContent() {
                 { label: "Port-to-Port", value: "Port-to-Port" },
               ]}
             />
-
             <Select
-              label="Assigned Operations Lead"
+              label="Assigned Operator"
               value={formData.assignedTo}
               onChange={(e) => setFormData({ ...formData, assignedTo: e.target.value })}
               options={[
@@ -188,31 +180,29 @@ function CreateJobContent() {
                 { label: "Amit Patel (Road Feeder Ops)", value: "Amit Patel (Road Feeder Ops)" },
               ]}
             />
-
             <Select
-              label="Operational Priority Level"
+              label="Priority"
               value={formData.priority}
               onChange={(e) => setFormData({ ...formData, priority: e.target.value as JobPriority })}
               options={[
-                { label: "Urgent Priority", value: "Urgent" },
-                { label: "High Priority", value: "High" },
-                { label: "Medium Priority", value: "Medium" },
-                { label: "Low Priority", value: "Low" },
+                { label: "Urgent", value: "Urgent" },
+                { label: "High", value: "High" },
+                { label: "Medium", value: "Medium" },
+                { label: "Low", value: "Low" },
               ]}
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
-              label="Estimated Cargo Pickup Date"
+              label="Pickup Date"
               type="date"
               required
               value={formData.pickupDate}
               onChange={(e) => setFormData({ ...formData, pickupDate: e.target.value })}
             />
-
             <Input
-              label="Required Destination Delivery Date"
+              label="Expected Completion Date"
               type="date"
               required
               value={formData.requiredDeliveryDate}
@@ -221,32 +211,35 @@ function CreateJobContent() {
           </div>
 
           <Input
-            label="Special Operational Requirements & Instructions"
+            label="Special Handling Instructions"
             value={formData.specialRequirements}
             onChange={(e) => setFormData({ ...formData, specialRequirements: e.target.value })}
-            placeholder="e.g. GDP temperature loggers, container sealing, cargo inspection..."
+            placeholder="e.g. Temperature loggers, customs NOC, sealing..."
           />
-        </Card>
+        </FormSection>
 
-        {/* Submit Actions */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="flex items-center justify-end gap-2.5">
           <Link href="/operations/jobs">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" type="button">
               Cancel
             </Button>
           </Link>
           <Button variant="primary" size="sm" type="submit" icon={CheckCircle2}>
-            Initialize Operational Job
+            Create Job
           </Button>
         </div>
       </form>
-    </div>
+    </PageContainer>
   );
 }
 
 export default function CreateJobPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-slate-400 text-xs">Loading Job Creation Page...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-[13px] text-[#64748B]">Loading job form...</div>
+      }
+    >
       <CreateJobContent />
     </Suspense>
   );

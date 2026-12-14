@@ -1,22 +1,21 @@
 "use client";
 
 import React from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { DocumentCompleteness, Document } from "@/types/document";
+import { Badge } from "@/components/ui/badge";
+import { Document } from "@/types/document";
+import { useDocumentStore } from "@/store/use-document-store";
 import {
   FileCheck,
   CheckCircle2,
   Clock,
   AlertTriangle,
-  FileText,
   Upload,
   Eye,
-  ShieldCheck,
   Plus,
 } from "lucide-react";
-import { useDocumentStore } from "@/store/use-document-store";
 
 interface DocumentCompletenessWidgetProps {
   jobId?: string;
@@ -42,7 +41,6 @@ export function DocumentCompletenessWidget({
     getContainerDocuments,
     openUploadModal,
     openPreviewModal,
-    openVerificationModal,
   } = useDocumentStore();
 
   let docs: Document[] = [];
@@ -51,40 +49,49 @@ export function DocumentCompletenessWidget({
   else if (bookingId) docs = getBookingDocuments(bookingId);
   else if (containerId) docs = getContainerDocuments(containerId);
 
-  const total = docs.length + (jobId ? 1 : 0); // Include 1 expected missing compliance doc for demo
+  const total = docs.length + (jobId ? 1 : 0);
   const verified = docs.filter((d) => d.verificationStatus === "Verified").length;
   const pending = docs.filter(
-    (d) => d.verificationStatus === "Not Reviewed" || d.verificationStatus === "Under Review"
+    (d) =>
+      d.verificationStatus === "Not Reviewed" ||
+      d.verificationStatus === "Under Review"
   ).length;
-  const rejected = docs.filter((d) => d.verificationStatus === "Rejected").length;
   const missing = jobId ? 1 : 0;
 
   const percentage = total > 0 ? Math.round((verified / total) * 100) : 100;
-  const status = percentage === 100 ? "Complete" : percentage > 50 ? "Partially Complete" : "Incomplete";
-
-  const statusColor =
-    status === "Complete"
-      ? "text-emerald-400 border-emerald-500/30 bg-emerald-500/10"
-      : status === "Partially Complete"
-      ? "text-amber-400 border-amber-500/30 bg-amber-500/10"
-      : "text-rose-400 border-rose-500/30 bg-rose-500/10";
+  const status =
+    percentage === 100
+      ? "Complete"
+      : percentage > 50
+      ? "Partially Complete"
+      : "Incomplete";
 
   return (
-    <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs">
-      <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800/80 flex flex-row items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400">
-            <FileCheck className="w-5 h-5" />
+    <Card className="p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0] dark:border-slate-800">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] dark:bg-blue-950/40 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+            <FileCheck className="w-4 h-4" />
           </div>
           <div>
-            <CardTitle className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <span>DOCUMENT COMPLETENESS</span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${statusColor}`}>
+            <div className="flex items-center gap-2">
+              <h3 className="text-[15px] font-semibold text-[#172033] dark:text-slate-100">
+                Document Completeness
+              </h3>
+              <Badge
+                variant={
+                  status === "Complete"
+                    ? "success"
+                    : status === "Partially Complete"
+                    ? "warning"
+                    : "danger"
+                }
+              >
                 {status}
-              </span>
-            </CardTitle>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Verified: <strong className="text-slate-200">{verified}</strong> of {total} required documents
+              </Badge>
+            </div>
+            <p className="text-[12px] text-[#64748B]">
+              {verified} of {total} required documents verified
             </p>
           </div>
         </div>
@@ -97,122 +104,144 @@ export function DocumentCompletenessWidget({
         >
           Upload Document
         </Button>
-      </CardHeader>
+      </div>
 
-      <CardContent className="pt-4 space-y-4">
-        {/* Progress Bar & Metric Pills */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-slate-400">Overall Readiness</span>
-            <span className="text-sky-400 font-mono text-sm">{percentage}%</span>
-          </div>
-
-          <div className="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
-            <div
-              className={`h-full transition-all duration-500 ${
-                percentage === 100
-                  ? "bg-emerald-500"
-                  : percentage > 50
-                  ? "bg-sky-500"
-                  : "bg-amber-500"
-              }`}
-              style={{ width: `${percentage}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 pt-2 text-center text-[11px]">
-            <div className="p-2 rounded-lg bg-slate-950/40 border border-slate-800">
-              <span className="text-slate-400 block text-[10px] uppercase font-bold">Required</span>
-              <span className="font-extrabold text-slate-200 font-mono">{total}</span>
-            </div>
-            <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-              <span className="text-emerald-400 block text-[10px] uppercase font-bold">Verified</span>
-              <span className="font-extrabold text-emerald-400 font-mono">{verified}</span>
-            </div>
-            <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
-              <span className="text-amber-400 block text-[10px] uppercase font-bold">Pending</span>
-              <span className="font-extrabold text-amber-400 font-mono">{pending}</span>
-            </div>
-            <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/20">
-              <span className="text-rose-400 block text-[10px] uppercase font-bold">Missing</span>
-              <span className="font-extrabold text-rose-400 font-mono">{missing}</span>
-            </div>
-          </div>
+      {/* Readiness bar */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-[13px]">
+          <span className="text-[#64748B]">Overall Readiness</span>
+          <span className="font-mono font-semibold text-[#2563EB] dark:text-blue-400">
+            {percentage}%
+          </span>
+        </div>
+        <div className="w-full h-2 rounded-full bg-[#E2E8F0] dark:bg-slate-800 overflow-hidden">
+          <div
+            className={`h-full transition-all duration-300 ${
+              percentage === 100
+                ? "bg-[#15803D]"
+                : percentage > 50
+                ? "bg-[#2563EB]"
+                : "bg-[#B45309]"
+            }`}
+            style={{ width: `${percentage}%` }}
+          />
         </div>
 
-        {/* Document Checklist Items */}
-        <div className="space-y-2 pt-2 border-t border-slate-800/80">
-          <h5 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            Required Documents Checklist
-          </h5>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+          <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-900/50 border border-[#E2E8F0] dark:border-slate-800 text-center">
+            <span className="text-[11px] text-[#64748B] block">Required</span>
+            <span className="text-[15px] font-mono font-semibold text-[#172033] dark:text-slate-100">
+              {total}
+            </span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#F0FDF4] dark:bg-emerald-950/30 border border-[#BBF7D0] dark:border-emerald-900 text-center">
+            <span className="text-[11px] text-[#15803D] dark:text-emerald-400 block">
+              Verified
+            </span>
+            <span className="text-[15px] font-mono font-semibold text-[#15803D] dark:text-emerald-400">
+              {verified}
+            </span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#FFFBEB] dark:bg-amber-950/30 border border-[#FDE68A] dark:border-amber-900 text-center">
+            <span className="text-[11px] text-[#B45309] dark:text-amber-400 block">
+              Pending
+            </span>
+            <span className="text-[15px] font-mono font-semibold text-[#B45309] dark:text-amber-400">
+              {pending}
+            </span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-[#FEF2F2] dark:bg-red-950/30 border border-[#FECACA] dark:border-red-900 text-center">
+            <span className="text-[11px] text-[#B91C1C] dark:text-red-400 block">
+              Missing
+            </span>
+            <span className="text-[15px] font-mono font-semibold text-[#B91C1C] dark:text-red-400">
+              {missing}
+            </span>
+          </div>
+        </div>
+      </div>
 
-          {docs.length === 0 ? (
-            <p className="text-slate-400 text-xs py-2 italic">No documents attached yet.</p>
-          ) : (
-            <div className="space-y-1.5">
-              {docs.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="p-2.5 rounded-lg border border-slate-800 bg-slate-950/30 flex items-center justify-between gap-3 text-xs hover:border-slate-700 transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {doc.verificationStatus === "Verified" ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    ) : doc.verificationStatus === "Rejected" ? (
-                      <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                    ) : (
-                      <Clock className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
-                    )}
+      {/* Checklist */}
+      <div className="space-y-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
+        <h4 className="text-[13px] font-medium text-[#64748B]">Document Checklist</h4>
 
-                    <div className="truncate">
-                      <span className="font-bold text-slate-200 block truncate">{doc.documentType}</span>
-                      <span className="text-[10px] text-slate-400 block truncate">
-                        {doc.fileName} • v{doc.version}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <StatusBadge status={doc.verificationStatus === "Verified" ? "Verified" : doc.verificationStatus === "Rejected" ? "Rejected" : "Pending"} />
-
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      icon={Eye}
-                      onClick={() => (onPreviewClick ? onPreviewClick(doc) : openPreviewModal(doc))}
-                    >
-                      Preview
-                    </Button>
+        {docs.length === 0 ? (
+          <p className="text-[13px] text-[#64748B] py-2">No documents attached yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {docs.map((doc) => (
+              <div
+                key={doc.id}
+                className="p-3 rounded-lg border border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-3 text-[13px]"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {doc.verificationStatus === "Verified" ? (
+                    <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                  ) : doc.verificationStatus === "Rejected" ? (
+                    <AlertTriangle className="w-4 h-4 text-[#B91C1C] shrink-0" />
+                  ) : (
+                    <Clock className="w-4 h-4 text-[#B45309] shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <span className="font-medium text-[#172033] dark:text-slate-100 block truncate">
+                      {doc.documentType}
+                    </span>
+                    <span className="text-[12px] text-[#64748B] block truncate">
+                      {doc.fileName} • v{doc.version}
+                    </span>
                   </div>
                 </div>
-              ))}
 
-              {/* Demo Missing Item */}
-              {jobId && (
-                <div className="p-2.5 rounded-lg border border-dashed border-rose-500/40 bg-rose-500/5 flex items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                    <div>
-                      <span className="font-bold text-rose-300 block">Customs Clearance Certificate</span>
-                      <span className="text-[10px] text-rose-400/80 block">Missing — Mandatory for destination import</span>
-                    </div>
-                  </div>
-
+                <div className="flex items-center gap-2 shrink-0">
+                  <StatusBadge
+                    status={
+                      doc.verificationStatus === "Verified"
+                        ? "Verified"
+                        : doc.verificationStatus === "Rejected"
+                        ? "Rejected"
+                        : "Pending"
+                    }
+                  />
                   <Button
                     variant="outline"
                     size="xs"
-                    icon={Upload}
-                    className="border-rose-500/40 text-rose-300 hover:bg-rose-500/10"
-                    onClick={onUploadClick || openUploadModal}
+                    icon={Eye}
+                    onClick={() =>
+                      onPreviewClick ? onPreviewClick(doc) : openPreviewModal(doc)
+                    }
                   >
-                    Upload Now
+                    Preview
                   </Button>
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-      </CardContent>
+              </div>
+            ))}
+
+            {jobId && (
+              <div className="p-3 rounded-lg border border-dashed border-[#FECACA] bg-[#FEF2F2] dark:border-red-900 dark:bg-red-950/20 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+                <div className="flex items-center gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-[#B91C1C] shrink-0" />
+                  <div>
+                    <span className="font-medium text-[#B91C1C] dark:text-red-300 block">
+                      Customs Clearance Certificate
+                    </span>
+                    <span className="text-[12px] text-[#B91C1C]/80 dark:text-red-400 block">
+                      Missing — Required for destination import clearance
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  icon={Upload}
+                  onClick={onUploadClick || openUploadModal}
+                >
+                  Upload Now
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </Card>
   );
 }
