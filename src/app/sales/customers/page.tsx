@@ -48,6 +48,11 @@ export default function CustomersPage() {
     creditLimit: 5000000,
     paymentTerms: "Net 30 Days",
     companyId: "COMP-001",
+    gstin: "",
+    stateName: "Tamil Nadu",
+    stateCode: "33",
+    billingAddress: "",
+    sezUnit: false,
   });
 
   const columns: TableColumn<Customer>[] = [
@@ -232,12 +237,22 @@ export default function CustomersPage() {
                   </div>
 
                   <div className="p-3 rounded-md border border-[#E2E8F0] dark:border-slate-800 space-y-1">
-                    <span className="text-[12px] text-[#64748B] block">Primary Contact</span>
+                    <span className="text-[12px] text-[#64748B] dark:text-slate-400 block">Primary Contact</span>
                     <p className="font-semibold text-[#172033] dark:text-slate-100">
                       {selectedCustomer.primaryContactName}
                     </p>
-                    <p className="text-[12px] text-[#64748B]">
+                    <p className="text-[12px] text-[#64748B] dark:text-slate-400">
                       {selectedCustomer.primaryContactEmail} • {selectedCustomer.primaryContactPhone}
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-md border border-[#E2E8F0] dark:border-slate-800 space-y-1">
+                    <span className="text-[12px] text-[#64748B] dark:text-slate-400 block">GST & Tax Profile</span>
+                    <p className="font-mono font-semibold text-[#2563EB] dark:text-blue-400 text-[12px]">
+                      {selectedCustomer.gstin || "GSTIN not configured (use linked Company Tax ID)"}
+                    </p>
+                    <p className="text-[12px] text-[#64748B] dark:text-slate-400">
+                      State: {selectedCustomer.stateName || selectedCustomer.city} {selectedCustomer.stateCode ? `(${selectedCustomer.stateCode})` : ""} {selectedCustomer.sezUnit ? "• SEZ Unit" : ""}
                     </p>
                   </div>
                 </div>
@@ -407,18 +422,41 @@ export default function CustomersPage() {
               value={formData.creditLimit}
               onChange={(e) => setFormData({ ...formData, creditLimit: Number(e.target.value) })}
             />
-            <Select
+            <Input
               label="Payment Terms"
               value={formData.paymentTerms}
               onChange={(e) => setFormData({ ...formData, paymentTerms: e.target.value })}
-              options={[
-                { label: "Net 15 Days", value: "Net 15 Days" },
-                { label: "Net 30 Days", value: "Net 30 Days" },
-                { label: "Net 45 Days", value: "Net 45 Days" },
-                { label: "Net 60 Days", value: "Net 60 Days" },
-              ]}
             />
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Customer GSTIN (Optional)"
+              value={formData.gstin}
+              placeholder="33AAACA7821K1Z4"
+              onChange={(e) => {
+                const g = e.target.value.toUpperCase();
+                setFormData({
+                  ...formData,
+                  gstin: g,
+                  stateCode: g.length >= 2 ? g.slice(0, 2) : formData.stateCode,
+                });
+              }}
+            />
+            <Input
+              label="Billing State & Address"
+              value={formData.billingAddress}
+              placeholder="Sriperumbudur, Chennai, TN"
+              onChange={(e) => setFormData({ ...formData, billingAddress: e.target.value })}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-[12px] text-[#172033] dark:text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.sezUnit}
+              onChange={(e) => setFormData({ ...formData, sezUnit: e.target.checked })}
+            />
+            Customer is an authorized SEZ Unit / Developer
+          </label>
           <div className="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0] dark:border-slate-800">
             <Button variant="outline" size="sm" type="button" onClick={() => setIsCreateOpen(false)}>
               Cancel

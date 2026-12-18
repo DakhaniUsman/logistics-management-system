@@ -22,6 +22,10 @@ import { useBookingStore } from "@/store/use-booking-store";
 import { useCustomsStore } from "@/store/use-customs-store";
 import { useTransportStore } from "@/store/use-transport-store";
 import { useShipmentStore } from "@/store/use-shipment-store";
+import { useQuotationStore } from "@/store/use-quotation-store";
+import { useGSTStore } from "@/store/use-gst-store";
+import { extractBillableChargesForJob } from "@/lib/gst/job-billing";
+import { formatPaise } from "@/lib/gst/validators";
 import { useContainers } from "@/hooks/use-containers";
 import { DocumentCompletenessWidget } from "@/components/documents/document-completeness-widget";
 import { formatCurrency } from "@/lib/utils";
@@ -39,6 +43,8 @@ import {
   CheckSquare,
   Square,
   ExternalLink,
+  Receipt,
+  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -58,8 +64,10 @@ export default function JobDetailPage() {
 
   const { bookings } = useBookingStore();
   const { shipments } = useShipmentStore();
-  const { getCustomsForJob } = useCustomsStore();
-  const { getTransportForJob } = useTransportStore();
+  const { declarations, getCustomsForJob } = useCustomsStore();
+  const { trips, getTransportForJob } = useTransportStore();
+  const { quotations } = useQuotationStore();
+  const { invoices, activeOrgId } = useGSTStore();
   const { data: allContainers = [] } = useContainers({});
 
   const jobBookings = job
@@ -90,6 +98,27 @@ export default function JobDetailPage() {
   const activeCustoms = jobCustoms[0];
   const jobTransport = job ? getTransportForJob(job.id) : [];
   const activeTransport = jobTransport[0];
+
+  const jobInvoices = job
+    ? invoices.filter(
+        (inv) =>
+          inv.organizationId === activeOrgId &&
+          inv.direction === "Sales" &&
+          (inv.linkedJobId === job.id ||
+            inv.linkedJobNumber === (job.jobNumber || job.jobNo))
+      )
+    : [];
+
+  const jobBillableCharges = job
+    ? extractBillableChargesForJob({
+        job,
+        quotations,
+        shipments,
+        customsDeclarations: declarations || [],
+        transportTrips: trips,
+        existingInvoices: invoices.filter((inv) => inv.organizationId === activeOrgId),
+      })
+    : [];
 
   const [activeTab, setActiveTab] = useState("overview");
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
@@ -232,6 +261,11 @@ export default function JobDetailPage() {
         }
         actions={
           <div className="flex items-center gap-2 flex-wrap">
+            <Link href={`/finance/invoices/create?jobId=${job.id}`}>
+              <Button variant="primary" size="sm" icon={Receipt}>
+                Generate Invoice
+              </Button>
+            </Link>
             <Button variant="outline" size="sm" onClick={() => setIsStatusDialogOpen(true)}>
               Update Status
             </Button>
@@ -239,7 +273,7 @@ export default function JobDetailPage() {
               Assign
             </Button>
             {job.status !== "Completed" && (
-              <Button variant="primary" size="sm" icon={CheckCircle2} onClick={handleCloseJobAction}>
+              <Button variant="outline" size="sm" icon={CheckCircle2} onClick={handleCloseJobAction}>
                 Complete Job
               </Button>
             )}
@@ -297,6 +331,7 @@ export default function JobDetailPage() {
               { id: "customs", label: "Customs", count: jobCustoms.length },
               { id: "transport", label: "Transport", count: jobTransport.length },
               { id: "documents", label: "Documents", count: (job.documents || []).length },
+              { id: "billing", label: "Billing & GST", count: jobInvoices.length },
               { id: "tasks", label: "Tasks & Activity", count: (job.tasks || []).length + (job.activities || []).length },
             ]}
             activeTab={activeTab}
@@ -683,6 +718,97 @@ export default function JobDetailPage() {
                   </Button>
                 </div>
                 <Timeline events={activityEvents} />
+              </div>
+            </div>
+          )}
+
+          {/* Billing & GST Sync Tab */}
+          {activeTab === "billing" && (
+            <div className="space-y-5 text-[13px]">
+              <div className="p-4 rounded-md bg-[#F8FAFC] dark:bg-slate-950/40 border border-[#E2E8F0] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-[#172033] dark:text-slate-100">
+                    Customer GST Billing & Duplicate Guard
+                  </h3>
+                  <p className="text-[12px] text-[#64748B] dark:text-slate-400">
+                    Internal job costs are automatically excluded. Previously billed items are locked unless authorized.
+                  </p>
+                </div>
+                <Link href={`/finance/invoices/create?jobId=${job.id}`}>
+                  <Button variant="primary" size="xs" icon={Receipt}>
+                    Generate Invoice for Job
+                  </Button>
+                </Link>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-semibold text-[#172033] dark:text-slate-100">
+                  Billable Operational Charges ({jobBillableCharges.length})
+                </h4>
+                <div className="divide-y divide-[#E2E8F0] dark:divide-slate-800 border border-[#E2E8F0] dark:border-slate-800 rounded-md">
+                  {jobBillableCharges.map((ch) => (
+                    <div key={ch.chargeKey} className="p-3 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="font-medium text-[#172033] dark:text-slate-100 block">
+                          {ch.description}
+                        </span>
+                        <span className="text-[11px] font-mono text-[#64748B] dark:text-slate-400">
+                          SAC {ch.hsnSacCode} • GST {ch.defaultGstRate}% • {ch.chargeCategory}
+                        </span>
+                      </div>
+                      <div className="text-right shrink-0 space-y-0.5">
+                        <span className="font-mono font-semibold text-[#172033] dark:text-slate-100 block">
+                          {formatPaise(ch.ratePaise * ch.quantity)}
+                        </span>
+                        {ch.alreadyBilledInvoiceNumber ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[#15803D] dark:text-emerald-400 font-medium">
+                            <Lock className="w-3 h-3" /> Billed on {ch.alreadyBilledInvoiceNumber}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-[#B45309] dark:text-amber-400 font-medium">
+                            Ready to Bill
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-semibold text-[#172033] dark:text-slate-100">
+                  Linked GST Sales Invoices ({jobInvoices.length})
+                </h4>
+                {jobInvoices.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {jobInvoices.map((inv) => (
+                      <Link
+                        key={inv.id}
+                        href={`/finance/invoices/${inv.id}`}
+                        className="p-3.5 rounded-md border border-[#E2E8F0] dark:border-slate-800 hover:border-[#2563EB] flex items-center justify-between transition-colors"
+                      >
+                        <div>
+                          <span className="font-mono font-semibold text-[#2563EB] dark:text-blue-400 block">
+                            {inv.invoiceNumber}
+                          </span>
+                          <span className="text-[11px] text-[#64748B] dark:text-slate-400">
+                            {inv.invoiceDate} • Paid {formatPaise(inv.paidAmountPaise, inv.currency)}
+                          </span>
+                        </div>
+                        <div className="text-right space-y-1">
+                          <span className="font-mono font-semibold block">
+                            {formatPaise(inv.grandTotalPaise, inv.currency)}
+                          </span>
+                          <StatusBadge status={inv.status} />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[12px] text-[#64748B] dark:text-slate-400">
+                    No GST invoices generated for this Job yet.
+                  </p>
+                )}
               </div>
             </div>
           )}

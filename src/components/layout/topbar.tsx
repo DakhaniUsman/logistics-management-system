@@ -57,6 +57,19 @@ const SEGMENT_LABELS: Record<string, string> = {
   verification: "Verification",
   requirements: "Requirements",
   templates: "Templates",
+  finance: "Finance & GST",
+  gstins: "GST Registrations",
+  masters: "GST Masters",
+  imports: "Import Center",
+  invoices: "Invoices",
+  notes: "Credit & Debit Notes",
+  "e-invoices": "E-Invoices (DEMO)",
+  "e-way-bills": "E-Way Bills",
+  returns: "GST Returns",
+  reconciliation: "GSTR-2B Reconciliation",
+  reports: "Reports & Tax Payments",
+  audit: "GST Audit Trail",
+  integrations: "GSP & API Readiness",
   admin: "Administration",
   settings: "Settings",
 };
@@ -66,6 +79,7 @@ const SEGMENT_HREFS: Record<string, string> = {
   operations: "/operations/jobs",
   warehouse: "/warehouse/inventory",
   documents: "/documents/center",
+  finance: "/finance",
   admin: "/admin/settings",
 };
 

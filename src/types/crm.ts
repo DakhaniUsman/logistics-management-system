@@ -124,6 +124,12 @@ export interface Customer {
   primaryContactPhone: string;
   country: string;
   city: string;
+  stateName?: string;
+  stateCode?: string;
+  gstin?: string;
+  legalName?: string;
+  billingAddress?: string;
+  sezUnit?: boolean;
   creditLimit: number;
   paymentTerms: string;
   convertedFromLeadId?: string;

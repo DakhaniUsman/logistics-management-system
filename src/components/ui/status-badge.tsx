@@ -41,6 +41,10 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "Picked":
     case "Ready for Dispatch":
     case "Put Away":
+    case "Exact Match":
+    case "ITC Approved":
+    case "Issued":
+    case "Recorded Locally":
       badgeStyle =
         "bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800";
       IconComponent = CheckCircle2;
@@ -67,6 +71,10 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "Assigned":
     case "In Progress":
     case "Upcoming":
+    case "Prepared Locally":
+    case "DEMO IRN Generated":
+    case "DEMO EWB Generated":
+    case "Manual / External":
       badgeStyle =
         "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800";
       IconComponent = Ship;
@@ -88,6 +96,11 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "Needs Review":
     case "Not Reviewed":
     case "Partially Paid":
+    case "Pending Review":
+    case "Partial Match":
+    case "Date Mismatch":
+    case "ITC On Hold":
+    case "Unpaid":
     case "Proposal":
     case "Negotiation":
     case "Amendment Requested":
@@ -116,6 +129,12 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "Rejected":
     case "Expired":
     case "Broken":
+    case "Tax Mismatch":
+    case "Missing in Books":
+    case "Missing in 2B":
+    case "Duplicate":
+    case "Ineligible":
+    case "Reversed":
       badgeStyle =
         "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800";
       IconComponent = AlertTriangle;

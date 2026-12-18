@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   Container as ContainerIcon,
   FileText,
+  Receipt,
   ArrowRight,
   X,
 } from "lucide-react";
@@ -21,10 +22,11 @@ import { useCrmStore } from "@/store/use-crm-store";
 import { useQuotationStore } from "@/store/use-quotation-store";
 import { useContainerStore } from "@/store/use-container-store";
 import { useDocumentStore } from "@/store/use-document-store";
+import { useGSTStore } from "@/store/use-gst-store";
 
 interface SearchResultItem {
   id: string;
-  category: "Jobs" | "Shipments" | "Customers" | "Quotations" | "Containers" | "Documents";
+  category: "Jobs" | "Shipments" | "Customers" | "Quotations" | "Containers" | "Documents" | "GST Invoices";
   title: string;
   subtitle: string;
   status?: string;
@@ -41,6 +43,7 @@ export function GlobalSearchDialog() {
   const { quotations } = useQuotationStore();
   const { containers } = useContainerStore();
   const { documents } = useDocumentStore();
+  const { invoices, activeOrgId } = useGSTStore();
 
   const [query, setQuery] = useState("");
 
@@ -170,6 +173,25 @@ export function GlobalSearchDialog() {
         status: d.verificationStatus,
         href: `/documents/${d.id}`,
         icon: FileText,
+      })),
+    ...invoices
+      .filter((inv) => inv.organizationId === activeOrgId)
+      .filter(
+        (inv) =>
+          !q ||
+          inv.invoiceNumber.toLowerCase().includes(q) ||
+          inv.counterpartyName.toLowerCase().includes(q) ||
+          (inv.counterpartyGstin || "").toLowerCase().includes(q)
+      )
+      .slice(0, 3)
+      .map((inv) => ({
+        id: `gst-inv-${inv.id}`,
+        category: "GST Invoices" as const,
+        title: inv.invoiceNumber,
+        subtitle: `${inv.direction} • ${inv.counterpartyName}`,
+        status: inv.status,
+        href: `/finance/invoices/${inv.id}`,
+        icon: Receipt,
       })),
   ];
 

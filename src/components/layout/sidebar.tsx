@@ -36,6 +36,18 @@ import {
   FileCheck2,
   FileWarning,
   FileCode2,
+  Landmark,
+  Receipt,
+  FileText,
+  BadgePercent,
+  QrCode,
+  Route,
+  FileBarChart2,
+  GitCompare,
+  UploadCloud,
+  Database,
+  History,
+  PlugZap,
   Settings,
   ChevronDown,
   ChevronRight,
@@ -154,6 +166,26 @@ export function Sidebar() {
         { title: "Templates", href: "/documents/templates", icon: FileCode2 },
       ],
     },
+    {
+      id: "finance",
+      label: "FINANCE & GST",
+      collapsible: true,
+      items: [
+        { title: "Finance Dashboard", href: "/finance", icon: Landmark },
+        { title: "GST Registrations", href: "/finance/gstins", icon: ShieldCheck },
+        { title: "GST Masters", href: "/finance/masters", icon: Database },
+        { title: "Import Center", href: "/finance/imports", icon: UploadCloud },
+        { title: "Invoices", href: "/finance/invoices", icon: Receipt },
+        { title: "Credit / Debit Notes", href: "/finance/notes", icon: BadgePercent },
+        { title: "E-Invoices (DEMO)", href: "/finance/e-invoices", icon: QrCode },
+        { title: "E-Way Bills", href: "/finance/e-way-bills", icon: Route },
+        { title: "GST Returns", href: "/finance/returns", icon: FileText },
+        { title: "2B Reconciliation", href: "/finance/reconciliation", icon: GitCompare },
+        { title: "Reports & Payments", href: "/finance/reports", icon: FileBarChart2 },
+        { title: "Audit Trail", href: "/finance/audit", icon: History },
+        { title: "API Integrations", href: "/finance/integrations", icon: PlugZap },
+      ],
+    },
   ];
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -162,6 +194,7 @@ export function Sidebar() {
     operations: true,
     warehouse: false,
     documents: false,
+    finance: true,
   });
 
   // Ensure the group matching the active route is expanded
