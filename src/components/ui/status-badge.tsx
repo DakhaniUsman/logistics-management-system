@@ -35,6 +35,8 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "Approved":
     case "Confirmed":
     case "Won":
+    case "Won / Customer":
+    case "Active Customer":
     case "Accepted":
     case "Active":
     case "Dispatched":
@@ -63,6 +65,9 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "Loaded":
     case "At Destination":
     case "Contacted":
+    case "Contacted — First Touch":
+    case "Interested":
+    case "Meeting Completed":
     case "Qualified":
     case "Sent":
     case "Viewed":
@@ -75,6 +80,8 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "DEMO IRN Generated":
     case "DEMO EWB Generated":
     case "Manual / External":
+    case "Prospect":
+    case "Active Prospect":
       badgeStyle =
         "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800";
       IconComponent = Ship;
@@ -102,6 +109,9 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "ITC On Hold":
     case "Unpaid":
     case "Proposal":
+    case "Proposal Sent":
+    case "Meeting Scheduled":
+    case "Waiting for Response":
     case "Negotiation":
     case "Amendment Requested":
     case "Amended":
@@ -145,7 +155,11 @@ export function StatusBadge({ status, className, showIcon = true }: StatusBadgeP
     case "Available":
     case "Returned":
     case "New":
+    case "New / Cold Lead":
+    case "To Do":
     case "Archived":
+    case "Inactive Customer":
+    case "Former Customer":
       badgeStyle =
         "bg-[#F1F5F9] text-[#64748B] border-[#E2E8F0] dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700";
       IconComponent = Clock;

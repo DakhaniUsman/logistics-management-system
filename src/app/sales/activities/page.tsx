@@ -14,11 +14,12 @@ import { Badge } from "@/components/ui/badge";
 import { TableColumn } from "@/types/common";
 import { Activity, ActivityType } from "@/types/crm";
 import { useCrmStore } from "@/store/use-crm-store";
+import { isSalesCrmActivity } from "@/lib/crm/pipeline-helpers";
 import { Plus, Phone, Mail, Users, Clock, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 export default function ActivitiesPage() {
-  const { activities, addActivity, updateActivityStatus } = useCrmStore();
+  const { activities, leads, addActivity, updateActivityStatus } = useCrmStore();
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
@@ -29,14 +30,16 @@ export default function ActivitiesPage() {
     title: "",
     description: "",
     relatedEntity: "Lead" as const,
-    relatedEntityId: "LEAD-2026-001",
-    relatedEntityName: "SunRise Solar Energy Corp",
+    relatedEntityId: leads[0]?.id || "LEAD-2026-001",
+    relatedEntityName: leads[0]?.companyName || "SunRise Solar Energy Corp",
     assignedTo: "Dakhani Usman",
-    dueDate: "2026-08-15",
+    dueDate: new Date().toISOString().split("T")[0],
     status: "Upcoming" as const,
   });
 
-  const filteredActivities = activities.filter((a) => {
+  const salesActivities = activities.filter(isSalesCrmActivity);
+
+  const filteredActivities = salesActivities.filter((a) => {
     if (typeFilter !== "ALL" && a.type !== typeFilter) return false;
     if (activeTab === "pending" && a.status === "Completed") return false;
     if (activeTab === "completed" && a.status !== "Completed") return false;
@@ -54,7 +57,9 @@ export default function ActivitiesPage() {
           {act.type === "Email" && <Mail className="w-3 h-3" />}
           {act.type === "Meeting" && <Users className="w-3 h-3" />}
           {act.type === "Follow-up" && <Clock className="w-3 h-3" />}
-          {act.type === "Note" && <FileText className="w-3 h-3" />}
+          {(act.type === "Note" || act.type === "Stage Change" || act.type === "Conversion" || act.type === "Quotation") && (
+            <FileText className="w-3 h-3" />
+          )}
           <span>{act.type}</span>
         </Badge>
       ),
@@ -65,7 +70,7 @@ export default function ActivitiesPage() {
       accessor: (act) => (
         <div className="max-w-xs">
           <div className="font-medium text-[#172033] dark:text-slate-100 truncate">{act.title}</div>
-          <div className="text-[12px] text-[#64748B] truncate">{act.description}</div>
+          <div className="text-[12px] text-[#64748B] dark:text-slate-400 truncate">{act.description}</div>
         </div>
       ),
     },
@@ -75,7 +80,7 @@ export default function ActivitiesPage() {
       accessor: (act) => (
         <div>
           <div className="font-medium text-[#172033] dark:text-slate-200">{act.relatedEntityName}</div>
-          <div className="text-[12px] text-[#64748B]">
+          <div className="text-[12px] text-[#64748B] dark:text-slate-400">
             {act.relatedEntity} ({act.relatedEntityId})
           </div>
         </div>
@@ -84,7 +89,7 @@ export default function ActivitiesPage() {
     {
       key: "assignedTo",
       header: "Owner",
-      accessor: (act) => <span className="text-[#64748B]">{act.assignedTo}</span>,
+      accessor: (act) => <span className="text-[#64748B] dark:text-slate-400">{act.assignedTo}</span>,
     },
     {
       key: "status",
@@ -113,9 +118,10 @@ export default function ActivitiesPage() {
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const newAct = addActivity(formData);
+    const newAct = addActivity({ ...formData, domain: "crm" });
     toast.success(`Logged ${newAct.type} activity for ${newAct.relatedEntityName}`);
     setIsCreateOpen(false);
+    setFormData({ ...formData, title: "", description: "" });
   };
 
   return (
@@ -123,6 +129,7 @@ export default function ActivitiesPage() {
       <PageHeader
         title="Activities"
         subtitle="Log and track calls, meetings, emails, and account interactions."
+        breadcrumbs={[{ label: "Commercial", href: "/sales/crm" }, { label: "Activities" }]}
         actions={
           <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsCreateOpen(true)}>
             Log Activity
@@ -132,43 +139,45 @@ export default function ActivitiesPage() {
 
       <Tabs
         tabs={[
-          { id: "all", label: "All Activities", count: activities.length },
+          { id: "all", label: "All Activities", count: salesActivities.length },
           {
             id: "pending",
             label: "Open",
-            count: activities.filter((a) => a.status !== "Completed").length,
+            count: salesActivities.filter((a) => a.status !== "Completed").length,
           },
           {
             id: "completed",
             label: "Completed",
-            count: activities.filter((a) => a.status === "Completed").length,
+            count: salesActivities.filter((a) => a.status === "Completed").length,
           },
         ]}
         activeTab={activeTab}
         onChange={setActiveTab}
       />
 
-      <DataTable
-        data={filteredActivities}
-        columns={columns}
-        searchPlaceholder="Search activities by title, account, or owner..."
-        searchKey={(a) => `${a.title} ${a.description} ${a.relatedEntityName} ${a.assignedTo}`}
-        emptyMessage="No activities found."
-        filters={
-          <Select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            options={[
-              { label: "All Types", value: "ALL" },
-              { label: "Call", value: "Call" },
-              { label: "Email", value: "Email" },
-              { label: "Meeting", value: "Meeting" },
-              { label: "Follow-up", value: "Follow-up" },
-              { label: "Note", value: "Note" },
-            ]}
-          />
-        }
-      />
+      <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <DataTable
+          data={filteredActivities}
+          columns={columns}
+          searchPlaceholder="Search activities by title, account, or owner..."
+          searchKey={(a) => `${a.title} ${a.description} ${a.relatedEntityName} ${a.assignedTo}`}
+          emptyMessage="No activities found."
+          filters={
+            <Select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              options={[
+                { label: "All Types", value: "ALL" },
+                { label: "Call", value: "Call" },
+                { label: "Email", value: "Email" },
+                { label: "Meeting", value: "Meeting" },
+                { label: "Follow-up", value: "Follow-up" },
+                { label: "Note", value: "Note" },
+              ]}
+            />
+          }
+        />
+      </div>
 
       <Dialog
         isOpen={isCreateOpen}

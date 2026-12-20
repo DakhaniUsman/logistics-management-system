@@ -36,7 +36,7 @@ export function ConfirmationDialog({
   const displayConfirmLabel = confirmText || confirmLabel || "Confirm";
 
   return (
-    <Dialog isOpen={isOpen} onClose={onClose} maxWidth="md">
+    <Dialog isOpen={isOpen} onClose={onClose} size="confirmation" maxWidth="sm" dismissible={!isLoading}>
       <div className="flex items-start gap-3.5">
         <div
           className={`p-2.5 rounded-full shrink-0 ${

@@ -10,15 +10,19 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { FollowUpKanban } from "@/components/crm/followup-kanban";
+import { CrmProfileDrawer, CrmProfileSelection } from "@/components/crm/crm-profile-drawer";
 import { TableColumn } from "@/types/common";
 import { Task, TaskPriority, TaskStatus } from "@/types/crm";
 import { useCrmStore } from "@/store/use-crm-store";
-import { Plus, CheckCircle2 } from "lucide-react";
+import { Plus, CheckCircle2, Kanban, ListChecks } from "lucide-react";
 import { toast } from "sonner";
 
 export default function TasksPage() {
   const { tasks, addTask, toggleTaskStatus } = useCrmStore();
 
+  const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
+  const [profileSelection, setProfileSelection] = useState<CrmProfileSelection | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [activeTab, setActiveTab] = useState("pending");
@@ -69,7 +73,7 @@ export default function TasksPage() {
     },
     {
       key: "title",
-      header: "Task",
+      header: "Follow-up",
       sortable: true,
       accessor: (task) => (
         <div className="max-w-sm">
@@ -82,7 +86,7 @@ export default function TasksPage() {
           >
             {task.title}
           </div>
-          <div className="text-[12px] text-[#64748B] truncate">{task.description}</div>
+          <div className="text-[12px] text-[#64748B] dark:text-slate-400 truncate">{task.description}</div>
         </div>
       ),
     },
@@ -113,7 +117,7 @@ export default function TasksPage() {
       accessor: (task) => (
         <div>
           <div className="font-medium text-[#172033] dark:text-slate-200">{task.relatedEntityName}</div>
-          <div className="text-[12px] text-[#64748B]">
+          <div className="text-[12px] text-[#64748B] dark:text-slate-400">
             {task.relatedEntity} ({task.relatedEntityId})
           </div>
         </div>
@@ -130,7 +134,7 @@ export default function TasksPage() {
     {
       key: "assignee",
       header: "Assignee",
-      accessor: (task) => <span className="text-[#64748B]">{task.assignee}</span>,
+      accessor: (task) => <span className="text-[#64748B] dark:text-slate-400">{task.assignee}</span>,
     },
   ];
 
@@ -139,6 +143,7 @@ export default function TasksPage() {
     const newTask = addTask(formData);
     toast.success(`Created follow-up task "${newTask.title}"`);
     setIsCreateOpen(false);
+    setFormData({ ...formData, title: "", description: "" });
   };
 
   return (
@@ -146,51 +151,92 @@ export default function TasksPage() {
       <PageHeader
         title="Follow-ups & Tasks"
         subtitle="Manage commercial follow-ups, rate calls, and customer deadlines."
+        breadcrumbs={[{ label: "Commercial", href: "/sales/crm" }, { label: "Follow-ups" }]}
         actions={
-          <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsCreateOpen(true)}>
-            Create Task
-          </Button>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-[9px] border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("kanban")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] text-[12px] font-medium cursor-pointer transition-colors ${
+                  viewMode === "kanban"
+                    ? "bg-[#2563EB] text-white"
+                    : "text-[#64748B] dark:text-slate-300 hover:text-[#172033] dark:hover:text-slate-100"
+                }`}
+              >
+                <Kanban className="w-3.5 h-3.5" /> Board
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] text-[12px] font-medium cursor-pointer transition-colors ${
+                  viewMode === "list"
+                    ? "bg-[#2563EB] text-white"
+                    : "text-[#64748B] dark:text-slate-300 hover:text-[#172033] dark:hover:text-slate-100"
+                }`}
+              >
+                <ListChecks className="w-3.5 h-3.5" /> List
+              </button>
+            </div>
+            {viewMode === "list" && (
+              <Button variant="primary" size="sm" icon={Plus} onClick={() => setIsCreateOpen(true)}>
+                Create Task
+              </Button>
+            )}
+          </div>
         }
       />
 
-      <Tabs
-        tabs={[
-          {
-            id: "pending",
-            label: "Pending",
-            count: tasks.filter((t) => t.status !== "Completed").length,
-          },
-          {
-            id: "completed",
-            label: "Completed",
-            count: tasks.filter((t) => t.status === "Completed").length,
-          },
-          { id: "all", label: "All", count: tasks.length },
-        ]}
-        activeTab={activeTab}
-        onChange={setActiveTab}
-      />
-
-      <DataTable
-        data={filteredTasks}
-        columns={columns}
-        searchPlaceholder="Search tasks by title, account, or assignee..."
-        searchKey={(t) => `${t.title} ${t.description} ${t.relatedEntityName} ${t.assignee}`}
-        emptyMessage="No follow-up tasks found."
-        filters={
-          <Select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            options={[
-              { label: "All Priorities", value: "ALL" },
-              { label: "Urgent", value: "Urgent" },
-              { label: "High", value: "High" },
-              { label: "Medium", value: "Medium" },
-              { label: "Low", value: "Low" },
+      {viewMode === "kanban" ? (
+        <FollowUpKanban
+          onOpenEntityProfile={(entityType, entityId) =>
+            setProfileSelection({ entityType, entityId })
+          }
+        />
+      ) : (
+        <>
+          <Tabs
+            tabs={[
+              {
+                id: "pending",
+                label: "Pending",
+                count: tasks.filter((t) => t.status !== "Completed").length,
+              },
+              {
+                id: "completed",
+                label: "Completed",
+                count: tasks.filter((t) => t.status === "Completed").length,
+              },
+              { id: "all", label: "All", count: tasks.length },
             ]}
+            activeTab={activeTab}
+            onChange={setActiveTab}
           />
-        }
-      />
+
+          <div className="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <DataTable
+              data={filteredTasks}
+              columns={columns}
+              searchPlaceholder="Search tasks by title, account, or assignee..."
+              searchKey={(t) => `${t.title} ${t.description} ${t.relatedEntityName} ${t.assignee}`}
+              emptyMessage="No follow-up tasks found."
+              filters={
+                <Select
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value)}
+                  options={[
+                    { label: "All Priorities", value: "ALL" },
+                    { label: "Urgent", value: "Urgent" },
+                    { label: "High", value: "High" },
+                    { label: "Medium", value: "Medium" },
+                    { label: "Low", value: "Low" },
+                  ]}
+                />
+              }
+            />
+          </div>
+        </>
+      )}
 
       <Dialog
         isOpen={isCreateOpen}
@@ -255,6 +301,12 @@ export default function TasksPage() {
           </div>
         </form>
       </Dialog>
+
+      <CrmProfileDrawer
+        selection={profileSelection}
+        onClose={() => setProfileSelection(null)}
+        onSwitchProfile={(next) => setProfileSelection(next)}
+      />
     </PageContainer>
   );
 }

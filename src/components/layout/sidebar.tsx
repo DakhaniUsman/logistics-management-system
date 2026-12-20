@@ -10,10 +10,6 @@ import { useDocumentStore } from "@/store/use-document-store";
 import {
   LayoutDashboard,
   Users2,
-  UserPlus,
-  Building2,
-  Contact,
-  Briefcase,
   FileQuestion,
   Calculator,
   FileSpreadsheet,
@@ -107,15 +103,11 @@ export function Sidebar() {
       collapsible: true,
       items: [
         { title: "CRM", href: "/sales/crm", icon: Users2 },
-        { title: "Leads", href: "/sales/leads", icon: UserPlus },
-        { title: "Companies", href: "/sales/companies", icon: Building2 },
-        { title: "Contacts", href: "/sales/contacts", icon: Contact },
-        { title: "Customers", href: "/sales/customers", icon: Briefcase },
         { title: "Enquiries", href: "/sales/enquiries", icon: FileQuestion },
         { title: "Rates", href: "/sales/rates", icon: Calculator },
         { title: "Quotations", href: "/sales/quotations", icon: FileSpreadsheet },
         { title: "Activities", href: "/sales/activities", icon: CalendarClock },
-        { title: "Follow-ups", href: "/sales/tasks", icon: CheckSquare },
+        // { title: "Follow-ups", href: "/sales/tasks", icon: CheckSquare },
       ],
     },
     {

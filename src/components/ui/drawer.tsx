@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,40 +22,52 @@ export function Drawer({
   children,
   width = "md",
 }: DrawerProps) {
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) onClose();
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
   const widthStyles = {
     sm: "max-w-sm",
     md: "max-w-md",
     lg: "max-w-lg",
-    xl: "max-w-xl",
+    xl: "max-w-2xl",
   };
 
-  return (
+  const drawerNode = (
     <div
-      className="fixed inset-0 z-50 overflow-hidden bg-slate-900/45 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 overflow-hidden bg-slate-950/50 backdrop-blur-[5px] floq-overlay-enter"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-8">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
         <div
           className={cn(
-            "w-screen bg-white dark:bg-slate-900 border-l border-[#E2E8F0] dark:border-slate-800 shadow-xl flex flex-col",
+            "w-screen bg-white dark:bg-slate-900 border-l border-[#E2E8F0] dark:border-slate-800 shadow-2xl flex flex-col rounded-l-2xl overflow-hidden",
             widthStyles[width]
           )}
         >
-          <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-start justify-between gap-4">
+          <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
             <div className="min-w-0">
               {title && (
                 <h3 className="text-[16px] font-semibold text-[#172033] dark:text-slate-100">
@@ -71,7 +84,7 @@ export function Drawer({
               type="button"
               onClick={onClose}
               aria-label="Close drawer"
-              className="p-1 rounded-md text-[#94A3B8] hover:text-[#172033] dark:hover:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded-[9px] text-[#64748B] dark:text-slate-400 hover:text-[#172033] dark:hover:text-slate-100 hover:bg-[#F1F5F9] dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -84,6 +97,8 @@ export function Drawer({
       </div>
     </div>
   );
+
+  return createPortal(drawerNode, document.body);
 }
 
 export { Drawer as DetailDrawer };

@@ -234,7 +234,7 @@ export default function AdminSettingsPage() {
               Active Module Records
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Link href="/sales/leads" className="p-3 rounded-md border border-[#E2E8F0] dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/50 transition-colors">
+              <Link href="/sales/crm?tab=leads" className="p-3 rounded-md border border-[#E2E8F0] dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-slate-800/50 transition-colors">
                 <div className="flex items-center justify-between text-[#64748B]">
                   <Users2 className="w-4 h-4" />
                   <span className="font-mono text-[13px] font-semibold text-[#172033] dark:text-slate-100">{leads.length}</span>

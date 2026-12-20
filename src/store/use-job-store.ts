@@ -76,6 +76,7 @@ export const useJobStore = create<JobStoreState>((set, get) => ({
       relatedEntityName: newJob.customerName || "Customer",
       assignedTo: newJob.assignedTo || "Ops Lead",
       status: "Completed",
+      domain: "operations",
     });
 
     return newJob;

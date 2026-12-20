@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   ClipboardList,
@@ -36,6 +36,7 @@ interface SearchResultItem {
 
 export function GlobalSearchDialog() {
   const router = useRouter();
+  const pathname = usePathname();
   const { isGlobalSearchOpen, setGlobalSearchOpen } = useAppStore();
   const { jobs } = useJobStore();
   const { shipments } = useShipmentStore();
@@ -50,6 +51,8 @@ export function GlobalSearchDialog() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        // Inside unified CRM workspace, Cmd/Ctrl+K focuses Global CRM Search Bar instead
+        if (pathname === "/sales/crm") return;
         e.preventDefault();
         setGlobalSearchOpen(!isGlobalSearchOpen);
       }
@@ -59,7 +62,7 @@ export function GlobalSearchDialog() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isGlobalSearchOpen, setGlobalSearchOpen]);
+  }, [isGlobalSearchOpen, setGlobalSearchOpen, pathname]);
 
   if (!isGlobalSearchOpen) return null;
 
@@ -119,7 +122,7 @@ export function GlobalSearchDialog() {
         title: c.companyName,
         subtitle: `${c.customerNumber} • ${c.city}, ${c.country}`,
         status: c.status,
-        href: "/sales/customers",
+        href: `/sales/crm?tab=customers&profileType=Customer&profileId=${c.id}`,
         icon: Building2,
       })),
     ...quotations
@@ -209,7 +212,7 @@ export function GlobalSearchDialog() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-slate-900/45 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-slate-950/50 backdrop-blur-[6px] floq-overlay-enter"
       role="dialog"
       aria-modal="true"
       aria-label="Global Search"
